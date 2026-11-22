@@ -6,7 +6,8 @@ import { LANDMARKS, WORLD_LINES, landmarkById, siteOfCell, makeTerrain, guideGoa
   CREATURES, CREATURE_LINES, creatureById, creatureSpots, creatureOfBiome } from '../js/world-map.js';
 import { newRewardSession, adventureReward } from '../js/economy.js';
 import { ICONS } from '../js/icons.js';
-import { openProfiles } from '../js/progress.js';
+import { openProfiles, STK_MAX } from '../js/progress.js';
+import { WORLD_STICKERS } from '../js/avatar-svg.js';
 
 class FakeStorage {
   constructor() { this.m = new Map(); }
@@ -103,12 +104,31 @@ test('a gyerek világa és a megtalált nevezetességek a profiljában maradnak 
   const again = openProfiles(st).get().world;
   assert.equal(again.seed, w.seed); assert.deepEqual(again.found, ['kut', 'fa']);
   assert.ok(p.use(p.importData(p.exportData())));
-  assert.deepEqual(p.get().world, { seed: w.seed, found: ['kut', 'fa'], adv: { i: 0, n: 0 }, met: [] });
+  assert.deepEqual(p.get().world, { seed: w.seed, found: ['kut', 'fa'], adv: { i: 0, n: 0 }, met: [], stk: [] });
   const bad = p.exportData(); bad.profile.world = { seed: 'x', found: ['<b>'] };
   assert.ok(p.use(p.importData(bad))); assert.equal(p.get().world, null);
   const odd = p.exportData(); odd.profile.world = { seed: -5, found: ['kut', '<x>', 'kut', 9] };
-  assert.ok(p.use(p.importData(odd))); assert.deepEqual(p.get().world, { seed: 0, found: ['kut'], adv: { i: 0, n: 0 }, met: [] });
+  assert.ok(p.use(p.importData(odd))); assert.deepEqual(p.get().world, { seed: 0, found: ['kut'], adv: { i: 0, n: 0 }, met: [], stk: [] });
   p.reset(); assert.equal(p.get().world, null, 'újrakezdéskor új világ jön');
+});
+
+test('matricák a Varázsvilágban: egy elfogy a tarisznyából, a helye megmarad; matrica nélkül, ismeretlen képpel nem megy', () => {
+  const st = new FakeStorage(), p = openProfiles(st);
+  assert.equal(p.placeSticker('star', 1, 2), false, 'üres tarisznyából nem lehet');
+  p.set({ items: { matrica: 2 } });
+  assert.equal(p.placeSticker('nincsilyen', 1, 2), false, 'ismeretlen kép');
+  assert.equal(p.placeSticker('butterfly', 1, NaN), false, 'rossz hely');
+  assert.equal(p.items().matrica, 2, 'a sikertelen próba nem fogyaszt');
+  assert.ok(p.placeSticker('butterfly', 1.234, -5)); assert.ok(p.placeSticker('cat', 3, 4));
+  assert.equal(p.placeSticker('cake', 0, 0), false, 'elfogyott');
+  const again = openProfiles(st);
+  assert.deepEqual(again.get().world.stk, [{ id: 'butterfly', x: 1.23, z: -5 }, { id: 'cat', x: 3, z: 4 }], 'újratöltés után is megvan');
+  assert.equal(again.items().matrica, 0);
+  const bad = again.exportData(); bad.profile.world.stk = [{ id: 'cat', x: 1, z: 1 }, { id: '<b>', x: 0, z: 0 }, { id: 'star', x: 'x', z: 0 }, ...Array.from({ length: 40 }, (_, i) => ({ id: 'moon', x: i, z: 0 }))];
+  assert.ok(again.use(again.importData(bad)));
+  const stk = again.get().world.stk;
+  assert.equal(stk.length, STK_MAX, 'legfeljebb STK_MAX marad meg'); assert.ok(stk.every(o => WORLD_STICKERS.includes(o.id) && Number.isFinite(o.x)), 'csak ismert kép, valódi hellyel');
+  assert.deepEqual(stk.at(-1), { id: 'moon', x: 39, z: 0 }, 'a legújabbak maradnak');
 });
 
 // --- kalandok és gyűjthető dolgok (M7, 2. szelet) ---

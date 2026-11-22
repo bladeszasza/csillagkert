@@ -23,6 +23,8 @@ import { creatureGeo, disposeCreatureGeos } from './creatures3d.js';
 import { createTrail } from '../three/trail.js';
 import { calm as calmMotion } from '../motion.js';
 import { buildLandmark } from './landmarks3d.js';
+import { WORLD_STICKERS, stickerPicSvg, stickerSvg } from '../avatar-svg.js';
+import { giftById } from '../gifts.js';
 export { makeTerrain };
 
 const CHUNK = 30, GEN_R = 2, KEEP_R = 3;
@@ -317,6 +319,58 @@ export function run(container, opts = {}) {
     lantern = { group: lg, step: t => { const k = 1 + Math.sin(t * 2.2) * 0.12; aura.scale.setScalar(k); lamp.material.color.setHSL(0.13, 1, 0.78 + Math.sin(t * 2.2) * 0.06); },
       dispose: () => { scene.remove(lg); parts.forEach(m => m.geometry.dispose()); [wood, glow, halo].forEach(m => m.dispose()); } };
   }
+  // matricák (3. kör): a tarisznya matricaívéből a gyerek kiragaszthat egyet oda, ahol az unikornis áll. Kis tábla egy
+  // oszlopon, a kép mindig a néző felé fordul; a helye megmarad (opts.world.stk / onSticker), legfeljebb STK_SHOW látszik.
+  const STK_SHOW = 24, stkTex = new Map(), stickers = [];
+  const postMat = lookMat({ color: 0x9a6a3a }), posts = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.06, 0.08, 1.15, 6), postMat, STK_SHOW);
+  posts.count = 0; posts.frustumCulled = false; scene.add(posts);
+  function stkMat(id) {
+    if (!stkTex.has(id)) {
+      const cv = document.createElement('canvas'); cv.width = cv.height = 128;
+      const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
+      const img = new Image(); img.onload = () => { cv.getContext('2d').drawImage(img, 0, 0, 128, 128); tex.needsUpdate = true; };
+      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(stickerPicSvg(id));
+      stkTex.set(id, { tex, mat: new THREE.SpriteMaterial({ map: tex, transparent: true }) });
+    }
+    return stkTex.get(id).mat;
+  }
+  function layoutPosts() {
+    stickers.forEach((s, i) => { tmp.rotation.set(0, 0, 0); tmp.quaternion.identity(); tmp.scale.setScalar(1); tmp.position.set(s.x, heightAt(s.x, s.z) + 0.55, s.z); tmp.updateMatrix(); posts.setMatrixAt(i, tmp.matrix); });
+    posts.count = stickers.length; posts.instanceMatrix.needsUpdate = true;
+  }
+  function showSticker(o, pop) {
+    const sp = new THREE.Sprite(stkMat(o.id)); sp.position.set(o.x, heightAt(o.x, o.z) + 1.55, o.z); sp.scale.setScalar(pop ? 0.01 : 1.25); scene.add(sp);
+    stickers.push({ id: o.id, x: o.x, z: o.z, sp, born: pop ? performance.now() : null });
+    while (stickers.length > STK_SHOW) scene.remove(stickers.shift().sp);
+    layoutPosts();
+  }
+  for (const o of (opts.world?.stk || [])) if (WORLD_STICKERS.includes(o?.id) && Number.isFinite(o.x) && Number.isFinite(o.z)) showSticker(o, false);
+  function stepStickers(now) {
+    for (const s of stickers) if (s.born != null) { const a = Math.min(1, (now - s.born) / 450); s.sp.scale.setScalar(1.25 * Math.max(0.01, a < 1 ? Math.sin(a * Math.PI * 0.75) / Math.sin(Math.PI * 0.75) : 1)); if (a >= 1) s.born = null; }
+  }
+  let stkN = Math.max(0, Math.floor(+(opts.items?.matrica) || 0)), stkBtn = null, stkPal = null;
+  const placeSticker = id => {
+    // az unikornis mögé kerül (oda, ahonnan a varázsnyom is indul), így nem fut bele, és visszanézve látja
+    const x = P.x + Math.sin(P.ang) * 1.5, z = P.z + Math.cos(P.ang) * 1.5;
+    if (!stkN || !opts.world.onSticker(id, x, z)) return false;
+    stkN--; showSticker({ id, x, z }, true); play('magic');
+    if (stkPal) stkPal.hidden = true;
+    if (stkN > 0) stkBtn.querySelector('.n').textContent = stkN;
+    else { stkBtn.disabled = true; stkBtn.classList.add('gone'); setTimeout(() => stkBtn?.remove(), 600); }
+    return true;
+  };
+  if (stkN > 0 && typeof opts.world?.onSticker === 'function') {
+    const g = giftById('fogy:matrica');
+    stkBtn = document.createElement('button'); stkBtn.type = 'button'; stkBtn.className = 'treat-btn ow-stk'; stkBtn.dataset.treat = 'matrica'; stkBtn.setAttribute('aria-label', g.nom);
+    stkBtn.innerHTML = `${g.icon}<span class="n">${stkN}</span>`;
+    stkPal = document.createElement('div'); stkPal.className = 'ow-stkpal'; stkPal.hidden = true;
+    stkPal.innerHTML = WORLD_STICKERS.map(id => `<button type="button" class="ow-stkpick" data-stk="${id}" aria-label="matrica">${stickerSvg(id)}</button>`).join('');
+    stkBtn.addEventListener('pointerdown', e => e.stopPropagation());
+    stkBtn.addEventListener('click', e => { e.stopPropagation(); if (stkBtn.disabled) return; stkPal.hidden = !stkPal.hidden; play('pop'); if (!stkPal.hidden) say('Melyik matricát ragasszuk ki?', { remember: false }); });
+    stkPal.addEventListener('pointerdown', e => e.stopPropagation());
+    stkPal.addEventListener('click', e => { const b = e.target.closest('[data-stk]'); if (b) placeSticker(b.dataset.stk); });
+    root.append(stkBtn, stkPal);
+  }
   const P = { x: 0, z: 0, y: 0, vy: 0, grounded: true, ang: 0, speed: 0, target: null, tap: false, best: Infinity, stall: 0, bump: 0, tilt: 0, avoid: null, avoidSide: 1, moved: 0 };
   const ray = new THREE.Raycaster(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), ndc = new THREE.Vector2(), hit = new THREE.Vector3(), TGT = { x: 0, z: 0 };
   function aim(clientX, clientY) {
@@ -436,7 +490,7 @@ export function run(container, opts = {}) {
     const gy = heightAt(P.x, P.z);
     unicorn.position.set(P.x, gy + P.y + (P.bump > 0 ? Math.sin(P.bump * 30) * 0.05 : 0), P.z);
     unicorn.rotation.y = P.ang;
-    lantern?.step(t);
+    lantern?.step(t); stepStickers(performance.now());
     if (trail) { const nowMs = performance.now(); trail.follow(P.x + Math.sin(P.ang) * 0.85, gy + P.y + 0.9, P.z + Math.cos(P.ang) * 0.85, nowMs); trail.step(nowMs); }
     P.tilt += ((P.grounded ? 0 : P.vy > 0 ? -0.25 : 0.12) - P.tilt) * Math.min(1, dt * 8);
     unicorn.rotation.x = P.tilt;
@@ -777,6 +831,7 @@ export function run(container, opts = {}) {
   // tesztekhez
   container.__ow = {
     P, chunks, seed, canvas, camera, update, render, jump, heightAt, isReady: () => ready, player: () => unicorn, trail: () => trail, lantern: () => lantern,
+    stickers: () => stickers.map(({ id, x, z }) => ({ id, x, z })), stickerSprites: () => stickers.map(s => s.sp), stkBtn: () => stkBtn, stkPal: () => stkPal, placeSticker,
     pals: () => pals, followers: () => pals.filter(p => p.follow),
     colliders: () => [...chunks.values()].flatMap(c => c.colliders),
     trees: () => [...chunks.values()].flatMap(c => c.trees),
@@ -792,7 +847,8 @@ export function run(container, opts = {}) {
     alive = false; cancelAnimationFrame(raf); ro?.disconnect();
     window.removeEventListener('resize', size); window.removeEventListener('keydown', kd); window.removeEventListener('keyup', ku);
     for (const c of chunks.values()) disposeChunk(c);
-    chunks.clear(); landmarks.clear(); pals.length = 0; batch.dispose(); trail?.dispose(); lantern?.dispose(); hearts.dispose(); itemMesh.dispose(); glowMesh.dispose(); moteMesh.dispose(); for (const c of critters.values()) if (c.mesh) scene.remove(c.mesh); critters.clear(); disposeCreatureGeos(); delete container.__busy;
+    chunks.clear(); landmarks.clear(); pals.length = 0; batch.dispose(); trail?.dispose(); lantern?.dispose(); hearts.dispose();
+    for (const s of stickers) scene.remove(s.sp); stickers.length = 0; for (const { tex, mat } of stkTex.values()) { tex.dispose(); mat.dispose(); } stkTex.clear(); posts.geometry.dispose(); postMat.dispose(); posts.dispose(); itemMesh.dispose(); glowMesh.dispose(); moteMesh.dispose(); for (const c of critters.values()) if (c.mesh) scene.remove(c.mesh); critters.clear(); disposeCreatureGeos(); delete container.__busy;
     Object.values(G).forEach(g => g.dispose()); Object.values(M).forEach(m => m.dispose());
     renderer.dispose(); renderer.forceContextLoss?.();
   };

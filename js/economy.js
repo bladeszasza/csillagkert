@@ -4,7 +4,7 @@
 // Ajándékot minden játék ad (jutalomkörönként egyet, az első igazi játék-pillanatnál), és minden 20. csillag.
 // Itt csak tiszta függvények vannak egy profil-állapoton (a mentést a js/progress.js végzi), hogy Node-ban is tesztelhetők legyenek.
 // Minden szám saját beállítás (README: „Ajándékok és szívek").
-import { LADDER, OLD_ORDER, giftById, flowerGiftAt, treatAt, ITEM_KEYS, ITEM_MAX } from './gifts.js';
+import { LADDER, OLD_ORDER, giftById, flowerGiftAt, treatAt, ITEM_KEYS, itemMax, itemAmount } from './gifts.js';
 import { named } from './lines.js';
 
 export const STAR_STEP = 20;                              // ennyi csillagonként jár egy ajándék (a régi szabály)
@@ -24,8 +24,8 @@ export const GIFT_SOURCES = ['race', 'healthy', 'pet', 'foodcatch', 'bubbles', '
 const int = (v, lo, hi, d) => (v !== null && v !== '' && Number.isFinite(+v) ? Math.max(lo, Math.min(hi, Math.floor(+v))) : d);
 const OLD_ENTRY = /^[\p{L}0-9:_-]{1,24}$/u;               // a régi mentés ajándék-bejegyzései (pl. "race-1700000000000")
 const isGift = id => typeof id === 'string' && !!giftById(id) && giftById(id).kind !== 'flower';   // a virág nem tárgy: a kertben nyílik és elhervad
-// a tarisznya: rekeszenként hány meglepetés van benne (0…ITEM_MAX); ismeretlen rekesz nem marad meg
-export const cleanItems = v => Object.fromEntries(ITEM_KEYS.map(k => [k, int(v && typeof v === 'object' && !Array.isArray(v) ? v[k] : 0, 0, ITEM_MAX, 0)]));
+// a tarisznya: rekeszenként hány meglepetés van benne (0…itemMax); ismeretlen rekesz nem marad meg
+export const cleanItems = v => Object.fromEntries(ITEM_KEYS.map(k => [k, int(v && typeof v === 'object' && !Array.isArray(v) ? v[k] : 0, 0, itemMax(k), 0)]));
 
 // Átemelés és rendbetétel. s: a már ellenőrzött profil (total, friends rendben); raw: a beolvasott nyers adat
 // (saját mentés vagy fájlból visszatöltött, NEM megbízható). Többször futtatva is ugyanazt adja.
@@ -60,7 +60,7 @@ export function nextGiftId(s) {
   const step = LADDER.find(id => !s.owned.includes(id));
   if (step) return step;
   const t = treatAt(s.treats || 0);
-  if ((s.treats || 0) < (s.gold || 0) && ((s.items || {})[t.item] || 0) < ITEM_MAX) return t.id;
+  if ((s.treats || 0) < (s.gold || 0) && ((s.items || {})[t.item] || 0) < itemMax(t.item)) return t.id;
   return flowerGiftAt(s.gold || 0).id;
 }
 export const nextGift = s => giftById(nextGiftId(s));
@@ -80,7 +80,7 @@ export function grantGift(s) {
   return g;
 }
 
-const addItem = (s, k) => { s.items = cleanItems(s.items); s.items[k] = Math.min(ITEM_MAX, s.items[k] + 1); };
+const addItem = (s, k) => { s.items = cleanItems(s.items); s.items[k] = Math.min(itemMax(k), s.items[k] + itemAmount(k)); };
 // Egy meglepetés elhasználása (a játék gombja): igaz, ha volt a rekeszben
 export function useItem(s, k) {
   s.items = cleanItems(s.items);

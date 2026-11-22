@@ -1,6 +1,6 @@
 // Ajándékvirágok a kertben (js/gifts.js FLOWER_GIFTS): ha a gyerek a létra minden fokát megszerezte, minden ajándék egy
 // virág. Négyféle, alakra is különböző: tulipán (kehely), harangvirág (lógó harangok), margaréta (sok fehér szirom),
-// aranyvirág (két sor csillagos szirom, mélyarany szín, csillanással). Fajtánként egy példányosított háló (4 rajzolási hívás).
+// aranyrózsa (öblös szirmok szoros bimbó körül, mélyarany szín, csillanással). Fajtánként egy példányosított háló (4 rajzolási hívás).
 // Élettartam, mint a többi virágé: egyszerre legfeljebb GIFT_RING nyílik; a j. virág a j % GIFT_RING helyen, és ha ott
 // már nyílik egy régebbi, az előbb elhervad. Nem az órához kötött (nem hervad el, amíg a gyerek nem játszik).
 import * as THREE from '../vendor/three.module.js';
@@ -31,14 +31,19 @@ function build(id) {
   if (id === 'virag:margareta') return merge([...stem(0.95),
     ...Array.from({ length: 14 }, (_, k) => { const a = k * Math.PI * 2 / 14; return { geo: new THREE.SphereGeometry(0.1, 6, 4), color: 0xffffff, matrix: head(0.98, new THREE.Matrix4().compose(new THREE.Vector3(Math.cos(a) * 0.24, 0, Math.sin(a) * 0.24), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, -a, 0)), new THREE.Vector3(2.3, 0.3, 0.75))) }; }),
     { geo: new THREE.SphereGeometry(0.13, 8, 6), color: 0xffc21a, matrix: head(0.98, new THREE.Matrix4().makeScale(1, 0.55, 1)) }]);
-  // aranyvirág: két sor hegyes szirom (lapított gúla), a középen világos szem
+  // aranyrózsa (3. kör: az „aranyvirág" igazi fajta lett): középen szoros bimbó, körülötte két sor kifelé hajló, öblös
+  // szirom, alatta zöld csészelevelek – mélyarany szín, csillanással
+  const up = new THREE.Matrix4().makeTranslation(0, 1.02, 0).multiply(new THREE.Matrix4().makeRotationX(0.3));   // kissé a néző felé
+  const petal = (a, R, y, tiltOut, sc, color) => ({ geo: new THREE.SphereGeometry(0.11, 8, 6), color,
+    matrix: up.clone().multiply(new THREE.Matrix4().compose(new THREE.Vector3(Math.cos(a) * R, y, Math.sin(a) * R),
+      new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI / 2 - a).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), tiltOut)),
+      new THREE.Vector3(...sc))) });
   return merge([...stem(1.0),
-    ...[0, 1].flatMap(r => Array.from({ length: 6 }, (_, k) => {
-      const a = (k + r * 0.5) * Math.PI / 3, R = r ? 0.2 : 0.3;
-      const m = new THREE.Matrix4().compose(new THREE.Vector3(Math.cos(a) * R, r * 0.03, Math.sin(a) * R), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, -a, -Math.PI / 2)), new THREE.Vector3(0.35, r ? 0.8 : 1, 1));   // lapítás a virág arca felé
-      return { geo: new THREE.ConeGeometry(0.11, r ? 0.3 : 0.42, 4), color: r ? 0xffe680 : 0xffc21a, matrix: head(1.02, m) };
-    })),
-    { geo: new THREE.SphereGeometry(0.12, 8, 6), color: 0xfff3a0, matrix: head(1.02, new THREE.Matrix4().makeTranslation(0, 0.06, 0).multiply(new THREE.Matrix4().makeScale(1, 0.6, 1))) }]);
+    ...Array.from({ length: 5 }, (_, k) => ({ geo: new THREE.ConeGeometry(0.05, 0.16, 4), color: 0x3f9a45,
+      matrix: up.clone().multiply(new THREE.Matrix4().compose(new THREE.Vector3(Math.cos(k * 1.257) * 0.1, -0.1, Math.sin(k * 1.257) * 0.1), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, -k * 1.257, -1.9)), new THREE.Vector3(1, 1, 0.4))) })),
+    ...Array.from({ length: 5 }, (_, k) => petal(k * 1.257 + 0.6, 0.15, 0.0, 0.75, [1.35, 1.05, 0.45], 0xffb81a)),
+    ...Array.from({ length: 4 }, (_, k) => petal(k * Math.PI / 2, 0.085, 0.06, 0.35, [1.05, 1.25, 0.45], 0xffcf3f)),
+    { geo: new THREE.SphereGeometry(0.075, 8, 6), color: 0xffe680, matrix: up.clone().multiply(new THREE.Matrix4().makeTranslation(0, 0.1, 0)).multiply(new THREE.Matrix4().makeScale(1, 1.35, 1)) }]);
 }
 
 // csillanás: négyágú fehér-arany csillag (a sprite mindig a kamera felé néz)

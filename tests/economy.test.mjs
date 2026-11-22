@@ -94,12 +94,12 @@ test('300 csillagos (minden ruhát birtokló) gyerek: minden játék valódi, ú
 test('elfogyott létra: ajándékvirágok körforgásban, minden negyedik aranyvirág (nincs üres ajándék); a csillag-ajándék 20 csillagonként egyszer jár', () => {
   const s = profile({ total: 0 });
   for (let i = 0; i < LADDER.length; i++) assert.equal(grantGift(s).id, LADDER[i]);
-  assert.deepEqual(s.items, { falat: 1, varazspor: 1, tuzijatek: 1 }, 'a létrán minden meglepetésből egy');
+  assert.deepEqual(s.items, { falat: 1, varazspor: 1, tuzijatek: 1, matrica: 3 }, 'a létrán minden meglepetésből egy (a matricaív hármat ad)');
   const got = Array.from({ length: 16 }, () => { const id = nextGift(s).id; assert.equal(grantGift(s).id, id, 'a jelzett következő ajándék jön'); return id; });
   // felváltva: virág, meglepetés, virág, meglepetés… (a virágok és a meglepetések is a saját körforgásukban)
   assert.deepEqual(got.filter((_, i) => i % 2 === 0), [...FLOWER_CYCLE, ...FLOWER_CYCLE]); assert.equal(got[6], GOLD.id); assert.equal(s.gold, 8);
-  assert.deepEqual(got.filter((_, i) => i % 2 === 1), [...TREAT_CYCLE, ...TREAT_CYCLE, TREAT_CYCLE[0], TREAT_CYCLE[1]]); assert.equal(s.treats, 8);
-  assert.deepEqual(s.items, { falat: 4, varazspor: 4, tuzijatek: 3 });
+  assert.deepEqual(got.filter((_, i) => i % 2 === 1), [...TREAT_CYCLE, ...TREAT_CYCLE]); assert.equal(s.treats, 8);
+  assert.deepEqual(s.items, { falat: 3, varazspor: 3, tuzijatek: 3, matrica: 9 });
   assert.ok(FLOWER_CYCLE.every(id => giftById(id)?.kind === 'flower'), 'minden ajándékvirág ismert');
   assert.equal(new Set(FLOWER_CYCLE).size, 4, 'négy különböző virág');
   assert.equal(s.owned.length, LADDER.length);
@@ -109,13 +109,13 @@ test('elfogyott létra: ajándékvirágok körforgásban, minden negyedik aranyv
 
 test('a tarisznya: elhasználható, rekeszenként korlátos; tele rekesz helyett virág jön; régi mentés felváltva folytatódik', () => {
   const s = profile({ owned: LADDER, gold: 5 });
-  assert.deepEqual(s.items, { falat: 0, varazspor: 0, tuzijatek: 0 }); assert.equal(s.treats, 5, 'a régi mentésben annyi, ahány virág');
+  assert.deepEqual(s.items, { falat: 0, varazspor: 0, tuzijatek: 0, matrica: 0 }); assert.equal(s.treats, 5, 'a régi mentésben annyi, ahány virág');
   assert.equal(nextGift(s).kind, 'flower', 'a régi mentés virággal folytatja');
   grantGift(s); assert.equal(nextGift(s).kind, 'treat');
   assert.equal(useItem(s, 'falat'), false, 'üres rekeszből nem lehet');
-  const t = grantGift(s); assert.equal(useItem(s, t.item), true); assert.equal(s.items[t.item], 0);
-  const full = profile({ owned: LADDER, gold: 3, treats: 0, items: { falat: 99, varazspor: -4, tuzijatek: 'x', titok: 5 } });
-  assert.deepEqual(full.items, { falat: ITEM_MAX, varazspor: 0, tuzijatek: 0 }, 'fájlból: korlátos számok, ismeretlen rekesz nélkül');
+  const t = grantGift(s); assert.equal(useItem(s, t.item), true); assert.equal(s.items[t.item], (t.amount || 1) - 1, 'a matricaív hármat ad');
+  const full = profile({ owned: LADDER, gold: 3, treats: 0, items: { falat: 99, varazspor: -4, tuzijatek: 'x', titok: 5, matrica: 99 } });
+  assert.deepEqual(full.items, { falat: ITEM_MAX, varazspor: 0, tuzijatek: 0, matrica: 24 }, 'fájlból: korlátos számok, ismeretlen rekesz nélkül');
   assert.equal(nextGift(full).kind, 'flower', 'tele rekesz: virág jön (nincs üres ajándék)');
   assert.ok(profile({ owned: LADDER, gold: 2, treats: 999 }).treats <= 3, 'a meglepetés-számláló nem szaladhat el');
 });

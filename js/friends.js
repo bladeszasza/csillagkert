@@ -255,6 +255,15 @@ function candidate(j) {                 // napraforgó-minta, kifelé ritkulás 
   const a = k * 2.39996 + layer * 1.2, r = 2.3 + layer * 0.33 + 0.66 * Math.sqrt(k);
   return { x: Math.cos(a) * r, z: Math.sin(a) * r * 0.62 - 1.0 };
 }
+// A csillagvirágok fajtái (3. kör): a j. virág fajtája körönként vált ugyanazon a helyen. say: koppintásra Rozi mondja.
+export const GARDEN_FLOWERS = [
+  { id: 'tulipan', nom: 'tulipán', say: 'Ez egy tulipán. Tavasszal nyílik.' },
+  { id: 'narcisz', nom: 'nárcisz', say: 'Ez egy nárcisz. A közepén kis tölcsér van.' },
+  { id: 'pipacs', nom: 'pipacs', say: 'Ez egy pipacs. Piros, a közepe fekete.' },
+  { id: 'napraforgo', nom: 'napraforgó', say: 'Ez egy napraforgó. A magját a madarak is szeretik.' },
+  { id: 'ibolya', nom: 'ibolya', say: 'Ez egy ibolya. Kicsi, lila és illatos.' },
+];
+export const gardenFlowerAt = j => GARDEN_FLOWERS[(j + Math.floor(j / MAX_FLOWERS)) % GARDEN_FLOWERS.length];
 export function flowerSpot(i) {
   while (spots.length <= i && cand < 3000) { const p = candidate(cand++); if (isFree(p.x, p.z)) spots.push(p); }
   return spots[Math.min(i, spots.length - 1)];

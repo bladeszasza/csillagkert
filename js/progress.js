@@ -7,6 +7,12 @@
 import { migrateEconomy, payStarGift, sessionGift, sessionHeart, adventureReward, dayKey, roundsToday, useItem } from './economy.js';
 import { cleanAdventure, adventureAt } from './world-map.js';
 import { normalizeDress } from './avatar.js';
+import { WORLD_STICKERS } from './avatar-svg.js';
+
+// A Varázsvilágba kiragasztott matricák (3. kör): [{ id, x, z }], a legújabb a végén; legfeljebb STK_MAX marad meg
+export const STK_MAX = 24;
+export const cleanStickers = v => Array.isArray(v) ? v.filter(o => o && typeof o === 'object' && WORLD_STICKERS.includes(o.id) && [o.x, o.z].every(n => Number.isFinite(+n) && Math.abs(+n) < 1e6))
+  .map(o => ({ id: o.id, x: Math.round(+o.x * 100) / 100, z: Math.round(+o.z * 100) / 100 })).slice(-STK_MAX) : [];
 import { BREAK_CHOICES, BREAK_DEFAULT } from './break-timer.js';
 
 const INDEX = 'csillagkert:profiles', DEVICE = 'csillagkert:device', PREFIX = 'csillagkert:p:';
@@ -63,7 +69,7 @@ function normalize(raw) {
   s.week = cleanWeek(s.week);
   if (typeof s.roundsDay !== 'string') s.roundsDay = '';
   if (!s.world || typeof s.world !== 'object' || !Number.isFinite(+s.world.seed)) s.world = null;
-  else { if (!Array.isArray(s.world.found)) s.world.found = []; if (!Array.isArray(s.world.met)) s.world.met = []; s.world.adv = cleanAdventure(s.world.adv); }
+  else { if (!Array.isArray(s.world.found)) s.world.found = []; if (!Array.isArray(s.world.met)) s.world.met = []; s.world.adv = cleanAdventure(s.world.adv); s.world.stk = cleanStickers(s.world.stk); }
   s.roundsToday = Math.max(0, Math.floor(+s.roundsToday || 0));
   for (const k of ['total', 'meter', 'rewardsDone']) s[k] = Math.max(0, Math.floor(+s[k] || 0));
   if (!MARKS.includes(s.mark)) s.mark = MARKS[0];
@@ -104,7 +110,7 @@ function sanitize(raw) {
   if (Array.isArray(raw.friends)) s.friends = [...new Set(raw.friends.filter(word))].slice(0, 60);
   // a mese állása: az ismeretlen mese-azonosítót a js/story.js kezeli (helyette új mese jön)
   if (obj(raw.story) && word(raw.story.id)) s.story = { id: raw.story.id, step: int(raw.story.step, 0, 20, 0), ended: raw.story.ended === true };
-  if (obj(raw.world) && Number.isFinite(+raw.world.seed)) s.world = { seed: int(raw.world.seed, 0, 2147483647, 0), found: Array.isArray(raw.world.found) ? [...new Set(raw.world.found.filter(word))].slice(0, 40) : [], adv: cleanAdventure(obj(raw.world.adv) ? raw.world.adv : null), met: Array.isArray(raw.world.met) ? [...new Set(raw.world.met.filter(word))].slice(0, 20) : [] };
+  if (obj(raw.world) && Number.isFinite(+raw.world.seed)) s.world = { seed: int(raw.world.seed, 0, 2147483647, 0), found: Array.isArray(raw.world.found) ? [...new Set(raw.world.found.filter(word))].slice(0, 40) : [], adv: cleanAdventure(obj(raw.world.adv) ? raw.world.adv : null), met: Array.isArray(raw.world.met) ? [...new Set(raw.world.met.filter(word))].slice(0, 20) : [], stk: cleanStickers(raw.world.stk) };
   if (Array.isArray(raw.storiesUsed)) s.storiesUsed = raw.storiesUsed.filter(word).slice(-80);
   // a nagy mese állása (az ismeretlen azonosítót a js/story-week.js kezeli: helyette új nagy mese jön)
   s.week = cleanWeek(raw.week);
@@ -239,7 +245,12 @@ export function openProfiles(storage) {
     useItem(k) { const ok = useItem(state, k); if (ok) save(); return ok; },
     takeNewDecor() { const d = state.newDecor.slice(); if (d.length) { state.newDecor = []; save(); } return d; },
     // a Varázsvilág: a gyerek saját világa (első belépéskor kap magot), és amit ott megtalált
-    world() { if (!state.world) { state.world = { seed: Math.floor(Math.random() * 2147483647), found: [], adv: cleanAdventure(null), met: [] }; save(); } if (!state.world.adv) state.world.adv = cleanAdventure(null); if (!state.world.met) state.world.met = []; return state.world; },
+    world() { if (!state.world) { state.world = { seed: Math.floor(Math.random() * 2147483647), found: [], adv: cleanAdventure(null), met: [], stk: [] }; save(); } if (!state.world.adv) state.world.adv = cleanAdventure(null); if (!state.world.met) state.world.met = []; if (!Array.isArray(state.world.stk)) state.world.stk = []; return state.world; },
+    // matrica a Varázsvilágba: egy elfogy a tarisznyából, és a helye megmarad (egyetlen mentéssel); nincs matrica → false
+    placeSticker(id, x, z) {
+      const w = api.world(); if (!WORLD_STICKERS.includes(id) || ![x, z].every(Number.isFinite) || !useItem(state, 'matrica')) return false;
+      w.stk = cleanStickers([...w.stk, { id, x, z }]); save(); return true;
+    },
     // varázslény-barát: akit a gyerek türelmesen megvárt
     metCreature(id) { const w = api.world(); if (id && !w.met.includes(id) && w.met.length < 20) { w.met.push(id); save(); } },
     // kaland: egy felszedett darab (azonnal mentve, így a kör közepén véget érő játék sem veszít semmit)

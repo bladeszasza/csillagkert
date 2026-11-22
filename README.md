@@ -360,10 +360,18 @@ nem a belépéskor:
   - **a tarisznya meglepetései** (elhasználhatók, előnyt nem adnak): különleges falat a Barátomban (a barát táncra perdül),
     varázspor a buborékoknál (szivárványos buborékeső), tűzijáték a kertben (gomb a főképernyő bal oldalán). A gombon
     egy kis szám mutatja, hány van még; rekeszenként legfeljebb 9 (`ITEM_MAX`).
+  - **3. kör (a szülő kérésére, 2026-11-22):** még hat ruhadarab (napkalap, csillagszemüveg, csokornyakkendő, hátizsák,
+    csíkos zokni, csillagos farokdísz; 2D-ben és 3D-ben, mindenhol látszanak) és a **matricaív**: egy ív három matricát ad
+    (a matrica-rekeszben legfeljebb 24). A Varázsvilágban a matrica-gomb megnyitja a képeket (az öltöztető öt matricája
+    és nyolc új: pillangó, gomba, korona, cica, süti, lufi, szivárványfelhő, unikornisfej); a választott matrica kis
+    táblán oda kerül, ahol az unikornis áll (mögé, hogy ne fusson bele), és egy elfogy. A kitett matricák helye a
+    profilban marad (`world.stk`, legfeljebb 24, a legújabbak), legközelebb is ott vannak. Az öltöztető matricái
+    ingyenesek maradtak.
   Ha a létra elfogyott, **ajándékvirág** nyílik a kertben, így soha nincs üres ajándék (a szülő kérésére, 2026-11-21:
   az örökös, sárgának látszó aranyvirág unalmas volt). Négyféle, alakra is különböző virág jön körforgásban: tulipán
-  (piros kehely), harangvirág (kék, lógó harangok), margaréta (fehér, sok szirom) és minden negyedik az **aranyvirág**
-  (két sor csillagos, mélyarany szirom, időnként megcsillan; nyugodt módban nem). Élettartamuk mint a többi virágé: egyszerre
+  (piros kehely), harangvirág (kék, lógó harangok), margaréta (fehér, sok szirom) és minden negyedik az **aranyrózsa**
+  (öblös, mélyarany szirmok szoros bimbó körül, időnként megcsillan; nyugodt módban nem). 2026-11-22-ig „aranyvirág" volt
+  a neve; a szülő kérésére minden virág igazi fajta, az azonosító (`virag:arany`) maradt, így a régi virágok rózsák lettek. Élettartamuk mint a többi virágé: egyszerre
   legfeljebb 24 nyílik (`GIFT_RING`), a 25. helyén a legrégebbi elhervad. Nem az órához kötött: amíg nem játszik, nem
   hervad semmi. A helyük (`giftSpot`) a kert látható részén, a barátok mögötti sávban van: nem nő barát elé, a jelek
   elé és virágra. A régi mentés aranyvirág-számlálója (`gold`) maradt, a fajtákat a körforgás adja. Modell: `js/gift-flowers3d.js`.
@@ -385,6 +393,12 @@ nem a belépéskor:
   A szívek a már megetetett barátokkal indulnak (minden etetés egy jó tett volt).
 - **Minden szám saját beállítás** (20 csillagonként egy ajándék, a szív-korlátok, a 40 szíves fa, a 15 buborék),
   szabadon átírható a `js/economy.js`, `js/decor3d.js` és a játékok fájljaiban.
+
+- **A kert csillagvirágai** (3. kör): öt igazi fajta, a saját alakjával – tulipán, nárcisz (középen narancs tölcsér),
+  pipacs (piros, fekete közép), napraforgó, ibolya (`js/garden-flowers3d.js`, nevük és mondatuk: `GARDEN_FLOWERS` a
+  `js/friends.js`-ben). Ugyanazon a helyen körönként más fajta nyílik. Koppintásra Rozi megmondja, mi az
+  („Ez egy nárcisz. A közepén kis tölcsér van."); ha a koppintás barátot ér, az ugrik. Fajtánként egy példányosított háló
+  (5 rajzolási hívás), mindegyikben csak a saját virágai (helycserével tömörítve).
 
 ## Az én unikornisom
 

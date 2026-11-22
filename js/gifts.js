@@ -72,6 +72,13 @@ export const CATALOG = [
   { id: 'pattern:sparkle', kind: 'dress', nom: 'csillámos minta', acc: 'csillámos mintát', icon: art('pattern:sparkle') },
   { id: 'neck:lilacape', kind: 'dress', nom: 'lila köpeny', acc: 'egy lila köpenyt', icon: art('neck:lilacape') },
   { id: 'head:tiara', kind: 'dress', nom: 'tiara', acc: 'egy tiarát', icon: art('head:tiara') },
+  // --- 3. kör (2026-11-22): még hat ruhadarab ---
+  { id: 'head:sunhat', kind: 'dress', nom: 'napkalap', acc: 'egy napkalapot', icon: art('head:sunhat') },
+  { id: 'eyes:stars', kind: 'dress', nom: 'csillagszemüveg', acc: 'egy csillagszemüveget', icon: art('eyes:stars') },
+  { id: 'neck:bowtie', kind: 'dress', nom: 'csokornyakkendő', acc: 'egy csokornyakkendőt', icon: art('neck:bowtie') },
+  { id: 'back:backpack', kind: 'dress', nom: 'hátizsák', acc: 'egy hátizsákot', icon: art('back:backpack') },
+  { id: 'feet:socks', kind: 'dress', nom: 'csíkos zokni', acc: 'csíkos zoknikat', icon: art('feet:socks') },
+  { id: 'tail:stars', kind: 'dress', nom: 'csillagos farokdísz', acc: 'egy csillagos farokdíszt', icon: art('tail:stars') },
   // --- varázsnyomok: az unikornis után szállnak a Varázsvilágban és a versenyen ---
   { id: 'trail:stars', kind: 'dress', iconOnly: true, nom: 'csillagnyom', acc: 'csillagnyomot', where: 'Csillagok szállnak majd utánad! Az öltöztetőben választhatod ki.', icon: art('trail:stars') },
   { id: 'trail:hearts', kind: 'dress', iconOnly: true, nom: 'szívnyom', acc: 'szívnyomot', where: 'Szívek szállnak majd utánad! Az öltöztetőben választhatod ki.', icon: art('trail:hearts') },
@@ -91,10 +98,13 @@ export const CATALOG = [
   { id: 'fogy:falat', kind: 'treat', item: 'falat', nom: 'különleges falat', acc: 'egy különleges falatot', where: 'A Barátom játékban adhatod oda.', icon: art('fogy:falat') },
   { id: 'fogy:varazspor', kind: 'treat', item: 'varazspor', nom: 'varázspor', acc: 'egy zacskó varázsport', where: 'A buborékoknál szórhatod szét.', icon: art('fogy:varazspor') },
   { id: 'fogy:tuzijatek', kind: 'treat', item: 'tuzijatek', nom: 'tűzijáték', acc: 'egy tűzijátékot', where: 'A kertben lőheted fel.', icon: art('fogy:tuzijatek') },
+  // 3. kör: matricaív (egyszerre három matrica); a Varázsvilágban lehet kitenni, ahol az unikornis áll
+  { id: 'fogy:matrica', kind: 'treat', item: 'matrica', amount: 3, max: 24, nom: 'matricaív', acc: 'egy matricaívet', where: 'Három matrica van rajta. A szabad futásban ragaszthatod ki őket.', icon: art('fogy:matrica') },
 ];
 
 // --- AJÁNDÉKVIRÁGOK: ha a létra minden fokát megszerezte (nincs üres ajándék) ---
-// Négyféle, alakra is különböző virág, mindig ebben a körforgásban: tulipán, harangvirág, margaréta, aranyvirág (minden negyedik).
+// Négyféle, alakra is különböző virág, mindig ebben a körforgásban: tulipán, harangvirág, margaréta, aranyrózsa (minden negyedik).
+// (Az aranyrózsa azonosítója a régi "virag:arany" maradt, így a régi mentések virágai maguktól rózsák lettek.)
 // A kertben egyszerre legfeljebb GIFT_RING ajándékvirág nyílik (js/friends.js): a legrégebbi elhervad, amikor új nyílik.
 // Hányat kapott eddig: a profil gold mezője (a régi neve maradt); a j. ajándékvirág fajtája FLOWER_CYCLE[j % 4].
 export const FLOWER_GIFTS = [
@@ -104,8 +114,13 @@ export const FLOWER_GIFTS = [
     icon: svg('<path d="M14 62 C14 30 28 10 50 8" fill="none" stroke="#3f9a45" stroke-width="4" stroke-linecap="round"/>' + [[24, 22], [40, 12], [17, 40]].map(([x, y]) => `<path d="M${x} ${y} v4" stroke="#3f9a45" stroke-width="3"/><path d="M${x - 8} ${y + 20} C${x - 8} ${y + 8} ${x - 5} ${y + 4} ${x} ${y + 4} C${x + 5} ${y + 4} ${x + 8} ${y + 8} ${x + 8} ${y + 20} L${x + 4} ${y + 17} L${x} ${y + 21} L${x - 4} ${y + 17}Z" fill="#4f7dff" stroke="#2a4fb8" stroke-width="2.5" stroke-linejoin="round"/>`).join('')) },
   { id: 'virag:margareta', kind: 'flower', nom: 'margaréta', acc: 'egy margarétát',
     icon: svg('<path d="M32 62 V36" stroke="#3f9a45" stroke-width="4"/>' + Array.from({ length: 14 }, (_, k) => { const a = k * Math.PI * 2 / 14, x = (32 + Math.cos(a) * 15).toFixed(1), y = (24 + Math.sin(a) * 15).toFixed(1); return `<ellipse cx="${x}" cy="${y}" rx="9" ry="3.2" transform="rotate(${(k * 360 / 14).toFixed(1)} ${x} ${y})" fill="#fff" stroke="#c9c2d8" stroke-width="1.5"/>`; }).join('') + '<circle cx="32" cy="24" r="7.5" fill="#ffc21a" stroke="#c98a00" stroke-width="2"/>') },
-  { id: 'virag:arany', kind: 'flower', nom: 'aranyvirág', acc: 'egy aranyvirágot',
-    icon: svg('<defs><radialGradient id="ga" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#fff6c0"/><stop offset=".45" stop-color="#ffc62e"/><stop offset="1" stop-color="#c07a00"/></radialGradient></defs><path d="M32 62 V38" stroke="#3f9a45" stroke-width="4"/>' + [0, 1].map(r => Array.from({ length: 6 }, (_, k) => { const a = (k + r * 0.5) * Math.PI / 3, R = r ? 13 : 19; return `<path d="M32 26 L${(32 + Math.cos(a - 0.32) * R * 0.55).toFixed(1)} ${(26 + Math.sin(a - 0.32) * R * 0.55).toFixed(1)} L${(32 + Math.cos(a) * R).toFixed(1)} ${(26 + Math.sin(a) * R).toFixed(1)} L${(32 + Math.cos(a + 0.32) * R * 0.55).toFixed(1)} ${(26 + Math.sin(a + 0.32) * R * 0.55).toFixed(1)}Z" fill="url(#ga)" stroke="#a86400" stroke-width="1.8" stroke-linejoin="round"/>`; }).join('')).join('') + '<circle cx="32" cy="26" r="6" fill="#fff3a0" stroke="#a86400" stroke-width="2"/><path d="M50 6 l1.6 4.4 4.4 1.6 -4.4 1.6 -1.6 4.4 -1.6 -4.4 -4.4 -1.6 4.4 -1.6z" fill="#fff" stroke="#ffc21a" stroke-width="1.2"/>') },
+  { id: 'virag:arany', kind: 'flower', nom: 'aranyrózsa', acc: 'egy aranyrózsát',
+    icon: svg('<defs><radialGradient id="ga" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#fff6c0"/><stop offset=".45" stop-color="#ffc62e"/><stop offset="1" stop-color="#c07a00"/></radialGradient></defs>'
+      + '<path d="M32 62 V36" stroke="#3f9a45" stroke-width="4"/><path d="M32 52 C22 52 16 46 14 40 C22 40 28 44 32 52Z M32 46 C40 44 46 40 50 34 C42 33 36 38 32 46Z" fill="#58b85c" stroke="#2f7a35" stroke-width="2"/>'
+      + '<path d="M14 24 C12 34 22 40 32 40 C42 40 52 34 50 24 C46 28 40 30 32 30 C24 30 18 28 14 24Z" fill="url(#ga)" stroke="#a86400" stroke-width="2.2" stroke-linejoin="round"/>'
+      + '<path d="M18 22 C16 12 26 8 32 10 C38 8 48 12 46 22 C42 28 22 28 18 22Z" fill="url(#ga)" stroke="#a86400" stroke-width="2.2" stroke-linejoin="round"/>'
+      + '<path d="M26 18 C26 12 38 12 38 18 C38 22 30 23 30 19 C30 16 34 16 34 18" fill="none" stroke="#a86400" stroke-width="2.2" stroke-linecap="round"/>'
+      + '<path d="M52 4 l1.6 4.4 4.4 1.6 -4.4 1.6 -1.6 4.4 -1.6 -4.4 -4.4 -1.6 4.4 -1.6z" fill="#fff" stroke="#ffc21a" stroke-width="1.2"/>') },
 ];
 export const FLOWER_CYCLE = ['virag:tulipan', 'virag:harang', 'virag:margareta', 'virag:arany'];
 export const GOLD = FLOWER_GIFTS.find(g => g.id === 'virag:arany');
@@ -119,15 +134,20 @@ export const LADDER = ['head:crown', 'garden:lampas', 'wing:rainbow', 'garden:pa
   // 2. kör: a játékokon belüli jutalmak, vegyesen (ruha, nyom, dísz, meglepetés, kinézet)
   'trail:stars', 'deco:balloons', 'tail:ribbon', 'fogy:falat', 'track:sunset', 'feet:shoes', 'bubble:hearts', 'deco:lantern',
   'trail:hearts', 'back:saddle', 'fogy:varazspor', 'track:night', 'pattern:sparkle', 'deco:toys', 'trail:rainbow', 'bubble:stars',
-  'fogy:tuzijatek', 'neck:lilacape', 'track:candy', 'head:tiara', 'trail:bubbles'];
+  'fogy:tuzijatek', 'neck:lilacape', 'track:candy', 'head:tiara', 'trail:bubbles',
+  // 3. kör: még hat ruhadarab és a matricaív (a régi mentés is ezekkel folytatja, mielőtt a virágok jönnének)
+  'fogy:matrica', 'head:sunhat', 'feet:socks', 'neck:bowtie', 'eyes:stars', 'back:backpack', 'tail:stars'];
 // A régi (2.0 előtti) feloldási sorrend: a régi mentés "unlockedCount" darab eleme ebből a listából való
 export const OLD_ORDER = ['head:crown', 'wing:rainbow', 'bg:castle', 'horn:rainbow', 'neck:cape', 'wing:fairy', 'head:wizard', 'mane:rainbow', 'bg:sea', 'neck:pearls'];
 
 export const giftById = id => CATALOG.find(g => g.id === id) || FLOWER_GIFTS.find(g => g.id === id) || null;
 export const DECOR = CATALOG.filter(g => g.kind === 'garden');
-// A tarisznya meglepetései: a létra után a virágokkal felváltva jönnek (falat, varázspor, tűzijáték)
+// A tarisznya meglepetései: a létra után a virágokkal felváltva jönnek (falat, varázspor, tűzijáték, matricaív)
 export const TREATS = CATALOG.filter(g => g.kind === 'treat');
-export const TREAT_CYCLE = ['fogy:falat', 'fogy:varazspor', 'fogy:tuzijatek'];
+export const TREAT_CYCLE = ['fogy:falat', 'fogy:matrica', 'fogy:varazspor', 'fogy:tuzijatek'];
 export const treatAt = j => giftById(TREAT_CYCLE[((j % TREAT_CYCLE.length) + TREAT_CYCLE.length) % TREAT_CYCLE.length]);
 export const ITEM_KEYS = TREATS.map(g => g.item);
 export const ITEM_MAX = 9;                           // egy rekeszben legfeljebb ennyi (a régi meglepetés nem vész el, csak nem gyűlik végtelenül)
+// rekeszenként: egy ajándék hányat ad (a matricaív hármat), és legfeljebb hány fér el (a matricából több)
+export const itemAmount = k => TREATS.find(g => g.item === k)?.amount || 1;
+export const itemMax = k => TREATS.find(g => g.item === k)?.max || ITEM_MAX;

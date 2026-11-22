@@ -300,3 +300,14 @@ test('ajándékvirágok helye: a kert látható részén, egymástól, a virágo
     for (const f of FRIENDS.filter(f => !f.area)) assert.ok(!(Math.abs(f.home[0] - p.x) < 1.3 && p.z > f.home[1] - 2.4 && p.z < f.home[1] + 3.6), `${f.id} elé vagy feje mögé nő: ${p.x},${p.z}`);
   }
 });
+
+test('kert: a csillagvirágok öt igazi fajta, a nevük kimondható, egy helyen körönként más fajta nyílik', async () => {
+  const { GARDEN_FLOWERS, gardenFlowerAt, MAX_FLOWERS: MAXF } = await import('../js/friends.js');
+  assert.deepEqual(GARDEN_FLOWERS.map(f => f.nom), ['tulipán', 'nárcisz', 'pipacs', 'napraforgó', 'ibolya']);
+  for (const f of GARDEN_FLOWERS) {
+    assert.ok(f.say.startsWith('Ez egy ' + f.nom + '.'), f.say);
+    assert.ok(!/[0-9#*_<>]/.test(f.say) && f.say.split(/[.!?]/).every(m => m.trim().split(/\s+/).length <= 12), 'kimondható, rövid: ' + f.say);
+  }
+  assert.equal(new Set(Array.from({ length: 5 }, (_, j) => gardenFlowerAt(j).id)).size, 5, 'az első öt csillag öt fajta');
+  for (const s of [0, 7, 33]) assert.notEqual(gardenFlowerAt(s).id, gardenFlowerAt(s + MAXF).id, 'ugyanazon a helyen a következő körben más fajta');
+});

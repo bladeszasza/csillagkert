@@ -27,6 +27,17 @@ export const ART = {
     <circle cx="32" cy="19" r="4.5" fill="#ffcf3f" ${L(K, 2)}/>${star(24, 38, 5, '#fff', 1.8)}${star(41, 44, 4, '#fff', 1.8)}`,
   'head:tiara': `<path d="M8 46c6-6 14-9 24-9s18 3 24 9" fill="none" stroke="#d8dcef" stroke-width="7" stroke-linecap="round"/><path d="M8 46c6-6 14-9 24-9s18 3 24 9" fill="none" ${L(K, 2)}/>
     <path d="M18 40l4-14 6 10 4-20 4 20 6-10 4 14" fill="#eef1ff" ${L()}/><path d="M32 18l3 5-3 5-3-5z" fill="#ff8fc8" ${L(K, 1.8)}/><circle cx="22" cy="31" r="2.6" fill="#4aa8ff" ${L(K, 1.5)}/><circle cx="42" cy="31" r="2.6" fill="#4aa8ff" ${L(K, 1.5)}/>`,
+  // --- 3. kör: még hat ruhadarab ---
+  'head:sunhat': `<ellipse cx="32" cy="40" rx="28" ry="9" fill="#ffe3a3" ${L()}/><path d="M18 39c0-14 6-22 14-22s14 8 14 22" fill="#ffd27a" ${L()}/>
+    <path d="M18.5 34c8 3 19 3 27 0" fill="none" stroke="#ff8fc8" stroke-width="6"/><circle cx="44" cy="33" r="5" fill="#fff" ${L(K, 2)}/><circle cx="44" cy="33" r="2" fill="#ffcf3f"/>`,
+  'eyes:stars': `${star(19, 32, 15, '#ff8fc8')}${star(45, 32, 15, '#ff8fc8')}<path d="M27 30q5-4 10 0" fill="none" ${L(K, 3)}/><circle cx="16" cy="28" r="2.5" fill="#fff"/><circle cx="42" cy="28" r="2.5" fill="#fff"/>`,
+  'neck:bowtie': `<path d="M32 32L8 18v28zM32 32l24-14v28z" fill="#4aa8ff" ${L()}/><path d="M14 26v12M50 26v12" stroke="#fff" stroke-width="3" stroke-linecap="round"/><rect x="26" y="25" width="12" height="14" rx="4" fill="#2f7fe0" ${L(K, 2.5)}/>`,
+  'back:backpack': `<rect x="12" y="16" width="40" height="40" rx="12" fill="#ff9f43" ${L()}/><path d="M22 16v-4c0-4 4-6 10-6s10 2 10 6v4" fill="none" ${L()}/>
+    <rect x="18" y="34" width="28" height="16" rx="5" fill="#ffcf3f" ${L(K, 2.5)}/><path d="M18 40h28" ${L(K, 2)}/><circle cx="32" cy="27" r="3" fill="#fff" ${L(K, 2)}/>`,
+  'feet:socks': `${[16, 40].map(x => `<path d="M${x - 8} 6h16v30c0 4 2 6 6 8 4 2 4 12-4 12h-14c-4 0-4-4-4-8z" fill="#fff" ${L()}/>` +
+    [12, 22].map(y => `<path d="M${x - 8} ${y}h16v5h-16z" fill="#ff5d8f"/>`).join('') + `<path d="M${x - 8} 32h16v5h-16z" fill="#8e5be8"/><path d="M${x - 8} 6h16v30c0 4 2 6 6 8 4 2 4 12-4 12h-14c-4 0-4-4-4-8z" fill="none" ${L()}/>`).join('')}`,
+  'tail:stars': `<path d="M12 8c-6 14 10 22 2 36s6 14 14 12" fill="none" stroke="#c9b3f5" stroke-width="12" stroke-linecap="round"/><path d="M12 8c-6 14 10 22 2 36s6 14 14 12" fill="none" ${L(K, 2.5)}/>
+    ${star(14, 20, 7)}${star(16, 40, 8, '#ff8fc8')}${star(30, 54, 7)}${star(46, 30, 6, '#9be6ff')}${star(50, 12, 5)}`,
   // --- varázsnyomok: a patanyom mögött a nyom ---
   'trail:stars': `${hoof(10, 52)}${star(22, 42, 6)}${star(36, 30, 8)}${star(50, 16, 10)}`,
   'trail:hearts': `${hoof(10, 52)}${heart(22, 38, 0.55)}${heart(36, 25, 0.75)}${heart(50, 10, 0.95)}`,
@@ -54,6 +65,9 @@ export const ART = {
     ${RB.map((c, i) => `<circle cx="${22 + i * 5}" cy="${44 + (i % 2) * 4}" r="2.6" fill="${c}"/>`).join('')}${star(50, 12, 6)}${star(14, 10, 4)}`,
   'fogy:tuzijatek': `${Array.from({ length: 8 }, (_, i) => { const a = i * Math.PI / 4; return `<path d="M${f1(32 + Math.cos(a) * 7)} ${f1(24 + Math.sin(a) * 7)}L${f1(32 + Math.cos(a) * 18)} ${f1(24 + Math.sin(a) * 18)}" stroke="${RB[i % 5]}" stroke-width="4" stroke-linecap="round"/>`; }).join('')}
     <circle cx="32" cy="24" r="4" fill="#fff" ${L(K, 2)}/><path d="M28 46h8l-1 14h-6z" fill="#ff5d8f" ${L(K, 2.5)}/><path d="M32 46v-6" ${L(K, 2)}/>`,
+  // matricaív: három matrica egy lapon, az egyik sarka felhajlik
+  'fogy:matrica': `<path d="M8 8h48v38l-10 10H8z" fill="#fff" ${L()}/><path d="M56 46H46v10" fill="#e6d6ff" ${L(K, 2.5)}/>
+    ${star(20, 21, 9)}${heart(43, 12, 0.7)}<g transform="translate(22 42)">${[0, 1, 2, 3, 4].map(i => `<circle cx="${f1(Math.cos(i * 1.256) * 6)}" cy="${f1(Math.sin(i * 1.256) * 6)}" r="4.5" fill="#ff8fc8"/>`).join('')}<circle r="3.6" fill="#ffe14d"/></g>`,
 };
 
 // Az öltöztető új fülei és alapelemei (ezek nem ajándékok, kezdettől szabadok)

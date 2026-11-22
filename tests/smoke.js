@@ -190,7 +190,7 @@ async function testGarden() {
   garden.setStars(301, []); await wait(450); const mid = garden.debug(), wm = garden.flowerAt(300); await wait(1500); const after = garden.debug(), wa = garden.flowerAt(300);
   ok('kert: az új csillag virága a legrégebbi helyére nő: az előbb megfakul és összemegy, aztán kinő az új (a virágok száma nem nő)',
     before.shown === 300 - MAX_FLOWERS && wm.withering && wm.shown === 300 - MAX_FLOWERS && wm.k > 0.05 && wm.k < 0.95 && wm.fade > 0.3 && !wa.withering && wa.shown === 300 && wa.own && Math.abs(wa.k - 1) < 0.01 && wa.slot === before.slot
-      && mid.flowers === MAX_FLOWERS && after.flowers === MAX_FLOWERS && after.bloomed === 301 && after.triangles === tri300,
+      && mid.flowers === MAX_FLOWERS && after.flowers === MAX_FLOWERS && after.bloomed === 301 && Math.abs(after.triangles - tri300) < 2000,   // az új virág más fajta: néhány háromszöggel eltérhet, de nem nő a kert
     `hely ${before.slot}: hervadás közben ${wm.k.toFixed(2)} méret, ${Math.round(wm.fade * 100)}% fakulás; utána ${wa.k.toFixed(2)} méret, saját szín: ${wa.own}; virágok ${mid.flowers} → ${after.flowers}; háromszögek ${tri300} → ${after.triangles}`);
   garden.setStars(420, []); await wait(1700); d = garden.debug();               // az új fa kinő (fél mp várakozás + 0,7 mp növés)
   ok(`kert: a háromszögek száma a teljes kerttel is kordában marad (420 csillag, ${MAX_FLOWERS} virág; saját határ: 250 ezer)`, d.flowers === MAX_FLOWERS && d.triangles <= 250000 && d.calls <= 150, `300 csillagnál ${tri300}, 420 csillagnál ${d.triangles} háromszög, ${d.calls} hívás`);

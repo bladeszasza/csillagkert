@@ -4,6 +4,9 @@
 import * as THREE from '../vendor/three.module.js';
 import { makeGardenCat, animateCat } from './rewards/cat3d.js';
 import { makeCharacter, animateCharacter, createCharacterBatch } from './three/characters.js';
+import { GARDEN_FLOWERS, gardenFlowerAt } from './friends.js';
+import { buildGardenFlower } from './garden-flowers3d.js';
+import { say } from './voice.js';
 import { friendById, friendsFor, flowerSpot, MAX_FLOWERS, GOLD_MAX, goldSpot, FEED_SPOT, FEED_GATE, PLACES, AREAS, floraFor, floraById } from './friends.js';
 import { animalVoice } from './sounds.js';
 import { merge } from './geo.js';
@@ -65,16 +68,10 @@ export function createGarden(canvas) {
   }
   placeClouds();
 
-  // --- virágok = a gyűjtött csillagok (egyszerre legfeljebb MAX_FLOWERS); két példányosított háló (szár + közép, szirmok) ---
-  const tilt = new THREE.Matrix4().makeRotationX(0.55).setPosition(0, 0.95, 0);     // a virág arca a néző felé dől
-  const at = (x, y, z) => new THREE.Matrix4().makeTranslation(x, y, z);
-  const stemGeo = merge([
-    { geo: new THREE.CylinderGeometry(0.04, 0.05, 0.9, 5, 1, true), matrix: at(0, 0.45, 0), color: 0x4caf50 },
-    { geo: new THREE.SphereGeometry(0.17, 7, 5), matrix: tilt, color: 0xffe066 },
-  ]);
-  const petalGeo = merge(Array.from({ length: 6 }, (_, k) => ({
-    geo: new THREE.SphereGeometry(0.2, 6, 4), matrix: tilt.clone().multiply(at(Math.cos(k * 1.047) * 0.26, 0, Math.sin(k * 1.047) * 0.26)),
-  })));
+  // --- virágok = a gyűjtött csillagok (egyszerre legfeljebb MAX_FLOWERS). 3. kör: öt igazi fajta a saját alakjával
+  // (js/garden-flowers3d.js), fajtánként egy példányosított háló (5 rajzolási hívás). Minden fajta hálójában csak a saját
+  // virágai vannak (helycserével tömörítve), így a háromszögszám nem nő. Hervadáskor a példány színszorzója fakul;
+  // koppintásra Rozi megmondja a nevét.
   const sway = { value: 0 };
   const swaying = mat => {                              // a hajladozást a videokártya számolja, nem képkockánként mi
     mat.onBeforeCompile = sh => {
@@ -86,56 +83,97 @@ export function createGarden(canvas) {
   };
   const mainGroup = new THREE.Group(); scene.add(mainGroup);
   const fireworks = createFireworks(scene, { calm: () => document.documentElement.classList.contains('calm') });
-  const stems = new THREE.InstancedMesh(stemGeo, swaying(lookMat({ vertexColors: true })), MAX_FLOWERS);
-  const petals = new THREE.InstancedMesh(petalGeo, swaying(lookMat({ color: 0xffffff })), MAX_FLOWERS);
-  stems.count = petals.count = 0; stems.frustumCulled = petals.frustumCulled = false; mainGroup.add(stems, petals);
-  const colors = [0xff8fc8, 0xffcf3f, 0x8e5be8, 0x7fe0c0, 0xff9f6b].map(c => new THREE.Color(c));
+  const flowerMat = swaying(lookMat({ vertexColors: true }));
+  const kinds = new Map(GARDEN_FLOWERS.map(f => {
+    const m = new THREE.InstancedMesh(buildGardenFlower(f.id), flowerMat, MAX_FLOWERS);
+    m.count = 0; m.frustumCulled = false; m.setColorAt(0, new THREE.Color(1, 1, 1)); mainGroup.add(m);   // (a színpuffer létrehozása)
+    return [f.id, m];
+  }));
+  const WHITE = new THREE.Color(1, 1, 1), m4b = new THREE.Matrix4(), cTmp = new THREE.Color();
   const faded = new THREE.Color(0xc9a46a), tint = new THREE.Color();
+  let flowerCount = 0;                                      // hány hely van használatban
+  const slotKind = [], idxOf = [];                          // a hely fajtája, és hányadik példány a fajta hálójában
+  const slotsOf = new Map(GARDEN_FLOWERS.map(f => [f.id, []]));   // fajta → a helyei a példányok sorrendjében
+  function moveSlot(s, kind) {                              // a hely átkerül egy másik fajta hálójába
+    const oldK = slotKind[s];
+    if (oldK) {                                             // a régi hálóból: az utolsó példány a helyére lép
+      const list = slotsOf.get(oldK), m = kinds.get(oldK), i = idxOf[s], last = list.length - 1;
+      if (i !== last) { const ls = list[last]; m.getMatrixAt(last, m4b); m.setMatrixAt(i, m4b); m.getColorAt(last, cTmp); m.setColorAt(i, cTmp); list[i] = ls; idxOf[ls] = i; }
+      list.pop(); m.count = list.length; m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true;
+    }
+    const list = slotsOf.get(kind), m = kinds.get(kind);
+    idxOf[s] = list.length; list.push(s); m.count = list.length; m.setColorAt(idxOf[s], WHITE); m.instanceColor.needsUpdate = true;
+    slotKind[s] = kind;
+  }
   // A j. virág (j = hányadik csillag) a j % MAX_FLOWERS helyen nyílik; ha a hely foglalt, a régi virág előbb elhervad.
-  // Ugyanazon a helyen körönként más színű virág nyílik.
+  // Ugyanazon a helyen körönként más fajta nyílik.
   const growing = [];
   let bloomed = 0;                                          // eddig nyílt virágok = csillagok (a látható ennél kevesebb lehet)
   const slotOf = j => j % MAX_FLOWERS;
-  const colorOf = j => colors[(j + Math.floor(j / MAX_FLOWERS)) % colors.length];
+  const sizeOf = j => 0.85 + ((j * 37) % 10) * 0.03;
   function setFlower(j, k, sink = 0) {
-    const s = slotOf(j), p = flowerSpot(s), size = (0.85 + ((j * 37) % 10) * 0.03) * k;
-    m4.makeScale(size, size, size).setPosition(p.x, -sink, p.z);
-    stems.setMatrixAt(s, m4); petals.setMatrixAt(s, m4);
-    stems.instanceMatrix.needsUpdate = petals.instanceMatrix.needsUpdate = true;
+    const s = slotOf(j), p = flowerSpot(s), size = sizeOf(j) * k, kind = gardenFlowerAt(j).id;
+    if (slotKind[s] !== kind) moveSlot(s, kind);            // fajtaváltás ezen a helyen
+    const m = kinds.get(kind);
+    m4.makeScale(size, size, size).setPosition(p.x, -sink, p.z); m.setMatrixAt(idxOf[s], m4); m.instanceMatrix.needsUpdate = true;
   }
-  function paint(j, c) { petals.setColorAt(slotOf(j), c); petals.instanceColor.needsUpdate = true; }
+  function paint(j, c) { const s = slotOf(j), m = kinds.get(slotKind[s]); if (!m) return; m.setColorAt(idxOf[s], c); m.instanceColor.needsUpdate = true; }
   function addFlower(j, animate) {
     const s = slotOf(j), old = j - MAX_FLOWERS;
     for (let k = growing.length - 1; k >= 0; k--) if (slotOf(growing[k].j) === s) { setFlower(growing[k].j, 1); growing.splice(k, 1); }
     if (animate && old >= 0) growing.push({ j, old, born: performance.now() });          // előbb a régi hervad el, aztán nő az új
     else {
-      paint(j, colorOf(j)); setFlower(j, animate ? 0.01 : 1);
+      setFlower(j, animate ? 0.01 : 1); paint(j, WHITE);
       if (animate) growing.push({ j, born: performance.now() });
     }
-    stems.count = petals.count = Math.max(stems.count, s + 1);
+    flowerCount = Math.max(flowerCount, s + 1);
   }
-  // tesztekhez: a j. virág mérete (a teljes méretéhez képest), színe, és hogy épp hervad-e (fade: mennyire fakult meg)
+  function clearFlowers() { growing.length = 0; flowerCount = 0; slotKind.length = 0; idxOf.length = 0; for (const l of slotsOf.values()) l.length = 0; for (const m of kinds.values()) m.count = 0; }
+  // tesztekhez: a j. virág mérete (a teljes méretéhez képest), fajtája, és hogy épp hervad-e (fade: mennyire fakult meg)
   const probe = new THREE.Color();
   function flowerAt(j) {
     const s = slotOf(j), g = growing.find(x => slotOf(x.j) === s);
     let shown = g ? (g.old !== undefined ? g.old : g.j) : j; while (shown >= bloomed) shown -= MAX_FLOWERS;   // ami most ezen a helyen nyílik
-    stems.getMatrixAt(s, m4); m4.decompose(v3, q4, s3); petals.getColorAt(s, probe);
-    const base = colorOf(shown), far = Math.hypot(faded.r - base.r, faded.g - base.g, faded.b - base.b) || 1;
-    return { slot: s, shown, k: s3.x / (0.85 + ((shown * 37) % 10) * 0.03), color: probe.getHex(), own: probe.getHex() === colorOf(j).getHex(),
-      withering: g?.old !== undefined, fade: Math.hypot(probe.r - base.r, probe.g - base.g, probe.b - base.b) / far };
+    const m = kinds.get(slotKind[s]) || kinds.get(gardenFlowerAt(shown).id);
+    m.getMatrixAt(idxOf[s] ?? 0, m4); m4.decompose(v3, q4, s3); m.getColorAt(idxOf[s] ?? 0, probe);
+    const far = Math.hypot(faded.r - 1, faded.g - 1, faded.b - 1);
+    return { slot: s, shown, kind: slotKind[s], k: s3.x / sizeOf(shown), color: probe.getHex(), own: slotKind[s] === gardenFlowerAt(j).id && probe.getHex() === 0xffffff,
+      withering: g?.old !== undefined, fade: Math.hypot(probe.r - 1, probe.g - 1, probe.b - 1) / far };
   }
   function stepFlowers(now) {
     for (let k = growing.length - 1; k >= 0; k--) {
       const g = growing[k]; let age = (now - g.born) / 700;
-      if (g.old !== undefined) {                            // hervadás: a szirmok megfakulnak, a virág lekonyul és eltűnik
+      if (g.old !== undefined) {                            // hervadás: a virág megfakul, lekonyul és eltűnik
         const w = Math.min(1, (now - g.born) / 900);
-        if (w < 1) { paint(g.old, tint.copy(colorOf(g.old)).lerp(faded, Math.min(1, w * 1.6))); setFlower(g.old, Math.max(0.01, 1 - w * w), w * 0.35); continue; }
-        paint(g.j, colorOf(g.j)); g.born += 900; delete g.old; age = (now - g.born) / 700;
+        if (w < 1) { paint(g.old, tint.copy(WHITE).lerp(faded, Math.min(1, w * 1.6))); setFlower(g.old, Math.max(0.01, 1 - w * w), w * 0.35); continue; }
+        setFlower(g.j, 0.01); paint(g.j, WHITE); g.born += 900; delete g.old; age = (now - g.born) / 700;
       }
       if (age >= 1) { setFlower(g.j, 1); growing.splice(k, 1); }
       else setFlower(g.j, Math.max(0.01, 1 - Math.pow(1 - age, 3)) * (1 + Math.sin(age * 3.14) * 0.3));
     }
   }
+  // koppintás egy virágra (ha nem barátot talált): a legközelebbi látható virág neve, és a virág megbillen
+  let flowerSaidAt = -9e9;
+  function flowerUnder(cx, cy) {
+    const r = canvas.getBoundingClientRect(); let best = null, bd = 44;
+    for (let s = 0; s < flowerCount; s++) {
+      const m = kinds.get(slotKind[s]); if (!m) continue;
+      m.getMatrixAt(idxOf[s], m4); m4.decompose(v3, q4, s3); if (s3.x < 0.3) continue;
+      v3.y = 0.8 * s3.x; v3.project(camera); if (v3.z > 1) continue;
+      const x = r.left + (v3.x + 1) / 2 * r.width, y = r.top + (1 - v3.y) / 2 * r.height, d = Math.hypot(cx - x, cy - y);
+      if (d < bd) { bd = d; best = s; }
+    }
+    return best;
+  }
+  function tapFlower(cx, cy) {
+    const s = flowerUnder(cx, cy); if (s == null) return false;
+    const f = GARDEN_FLOWERS.find(x => x.id === slotKind[s]), now = performance.now();
+    if (!growing.some(g => slotOf(g.j) === s)) { const j = s + Math.floor(Math.max(0, bloomed - 1 - s) / MAX_FLOWERS) * MAX_FLOWERS; growing.push({ j, born: now - 350 }); }   // kis rugózás
+    if (now - flowerSaidAt > 1800) { flowerSaidAt = now; say(f.say, { remember: false }); }
+    lastFlowerTap = f.id;
+    return true;
+  }
+  let lastFlowerTap = null;
 
   // --- ajándékok a kertben: kerti díszek (tópart, tanya), aranyvirágok és a szívekből növő Barátság fája ---
   const decorMat = lookMat({ vertexColors: true }), decor = new Map(), popping = [];
@@ -413,7 +451,7 @@ export function createGarden(canvas) {
     if (paused || feeding) return;
     let hit = null, best = Infinity;
     actors.forEach(a => { const s = screenOf(a); if (s.visible && e.clientX > s.left && e.clientX < s.right && e.clientY > s.top && e.clientY < s.bottom) { const d = Math.hypot(e.clientX - s.cx, e.clientY - s.cy); if (d < best) { best = d; hit = a; } } });
-    if (hit) poke(hit);
+    if (hit) poke(hit); else tapFlower(e.clientX, e.clientY);
   });
 
   // Átöltözés: a kertben lakó saját unikornis új ruhát kap (a helye és a mozgása marad)
@@ -431,7 +469,7 @@ export function createGarden(canvas) {
   function setStars(total, fed = [], animate = true) {
     total = Math.max(0, total | 0);
     const first = bloomed === 0 || total < bloomed;        // betöltéskor csak a legutóbbi virágok nyílnak ki, animáció nélkül
-    if (first) { bloomed = Math.max(0, total - MAX_FLOWERS); growing.length = 0; stems.count = petals.count = 0; }
+    if (first) { bloomed = Math.max(0, total - MAX_FLOWERS); clearFlowers(); }
     while (bloomed < total) { addFlower(bloomed, !first && bloomed === total - 1); bloomed++; }
     const had = actors.size > 0;
     for (const id of friendsFor(total, fed)) {                                    // új barát: besétál az ösvényen
@@ -503,6 +541,8 @@ export function createGarden(canvas) {
 
   return {
     setStars, setGifts, setAvatar, beginFeed, endFeed, places, setDay, goTo, areas, flowerAt,
+    // tesztekhez: az s. virág helye a képernyőn (ide koppintva Rozi megmondja a nevét)
+    flowerXY: s => { const m = kinds.get(slotKind[s]); if (!m) return null; draw(performance.now()); m.getMatrixAt(idxOf[s], m4); m4.decompose(v3, q4, s3); v3.y = 0.8 * s3.x; v3.project(camera); const r = canvas.getBoundingClientRect(); return { x: r.left + (v3.x + 1) / 2 * r.width, y: r.top + (1 - v3.y) / 2 * r.height, kind: slotKind[s] }; },
     decorArea: id => giftById(id)?.spot?.[0] || null,
     area: () => pan.area,
     // tűzijáték a kert fölött (a tarisznyából): a kép közepe körül
@@ -514,7 +554,7 @@ export function createGarden(canvas) {
     debug() {
       draw(performance.now());
       return { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, shadows: crowd.shadows + [...lands.values()].reduce((s, L) => s + L.crowd.shadows, 0), quality: quality.state(),
-        drawn: { main: mainGroup.visible, ...Object.fromEntries([...lands].map(([id, L]) => [id, L.group.visible || L.crowdGroup.visible])), ...Object.fromEntries([...lands].map(([id, L]) => [id + 'Friends', L.crowdGroup.visible])) }, flowers: stems.count, bloomed, decor: [...decor.keys()], flora: [...flora.keys()], treeHearts: tree.count(), treeScale: tree.group.scale.x, gold: giftFlowers.count(), giftFlowers: giftFlowers.debug(),
+        drawn: { main: mainGroup.visible, ...Object.fromEntries([...lands].map(([id, L]) => [id, L.group.visible || L.crowdGroup.visible])), ...Object.fromEntries([...lands].map(([id, L]) => [id + 'Friends', L.crowdGroup.visible])) }, flowers: flowerCount, bloomed, flowerKinds: [...new Set(slotKind.slice(0, flowerCount))], lastFlowerTap, decor: [...decor.keys()], flora: [...flora.keys()], treeHearts: tree.count(), treeScale: tree.group.scale.x, gold: giftFlowers.count(), giftFlowers: giftFlowers.debug(),
         decorScreen: Object.fromEntries([...decor].map(([id, m]) => { v3.set(m.position.x, 0.8, m.position.z).project(camera); return [id, { x: (v3.x + 1) / 2 * W, y: (1 - v3.y) / 2 * H }]; })),
         floraScreen: Object.fromEntries([...flora].map(([id, m]) => { v3.set(m.position.x, 1.6 * m.userData.k, m.position.z).project(camera); return [id, { x: (v3.x + 1) / 2 * W, y: (1 - v3.y) / 2 * H, scale: m.scale.x / m.userData.k }]; })), friends: [...actors.keys()], zoom: zoomAt(performance.now()), pan: panAt(performance.now()), feeding: feeding && !feeding.done ? feeding.a.id : null,
         awake: Object.fromEntries([...actors.values()].filter(a => a.def.sleepy).map(a => [a.id, a.g.userData.eyes[0].scale.y > 0.5])),

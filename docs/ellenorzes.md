@@ -41,6 +41,7 @@ mi ellenőrzi, mi az állapota. Jelek: ✅ gép ellenőrzi és zöld · ⚖️ e
 | Tízperces memória-mérés | ⚖️ csak a Varázsvilágra (`soak.html`: a memória nem nő); a többi játék rövid, és a füstteszt kilépéskor ellenőrzi, hogy nem marad 3D-jelenet, hang-kontextus és időzítő | ⚖️ |
 | Nincs büntetés, mindig van kiút | a füstteszt minden típusnál: tévedés után is befejezhető, X mindig megállít; `story.test` (tanulság, nem kioktatás) | ✅ |
 | Ajándék és csillag a megfelelő forrásból, mentés után is | `?only=gifts`, `economy.test` | ✅ |
+| Ruhák, matricák, virágfajták (3. kör): hat új ruhadarab 2D-ben és 3D-ben; a matricaív hármat ad, a Varázsvilágban kiragasztható, a helye megmarad; a kert öt virágfajtája és a nevük; az aranyrózsa | `world.test` („matricák a Varázsvilágban…”), `economy.test` (létra, tarisznya), `avatar.test` (az új darabok látszanak), `content.test` („öt igazi fajta…”), `?only=gifts` (a kert hívás- és háromszögkerete) | ✅ |
 | Játékokon belüli jutalmak (2. kör): pálya-téma, lufik, varázsnyom, buborék-alak, a tarisznya gombjai, játéksarok, lámpás; a tarisznya mentése | `?only=gifts` 5. rész (ajándékkal és nélküle), `economy.test` („a tarisznya…”), `avatar.test` (az új ruhadarabok látszanak, a játék-kinézet nem az unikornison) | ✅ |
 
 ## 6.3 Egységként
@@ -93,7 +94,7 @@ A részletek a README megfelelő részében.
 - Egy mese egy jutalomkörre (nem naponta egy); esti jelenet nem készült.
 - Varázsvilág: sarok-térkép, időjárás és napszak, „ruha = képesség”, gyümölcs, további lények és világbeli kérdések nem
   készültek; a lények és a nevezetességek a Varázskönyvben élnek, a kertbe a kaland ajándéka kerül.
-- Öltöztető: hát-, láb- és farok-darabok és a három mentett öltözet nem készült.
+- Öltöztető: a három mentett öltözet nem készült (a hát-, láb- és farok-darabok a 2. és 3. körben elkészültek).
 - Felvett (természetes) hang nem készült: a szülő nem kérte; a rendszerhangot a kiejtés-javító egészíti ki.
 
 ## Ismert gyenge pont

@@ -620,6 +620,13 @@ function unicornAvatar(k, a) {
     [['#ff8fc8', -0.13], ['#ffcf3f', 0.02], ['#8e5be8', 0.17]].forEach(([c, z]) => { bead(bodyN, c, 0.05, [0, 0.39, z], [1, 0.55, 1]); bead(bodyN, '#ffffff', 0.02, [0, 0.42, z]); });
   }
 
+  if (a.back === 'backpack') {                     // hátizsák: narancs zsák a háton, sárga zsebbel, két pánt a hasa felé
+    k.ball(bodyN, '#ff9f43', 0.5, [0, 0.3, 0.1], [0.5, 0.36, 0.46]);
+    k.ball(bodyN, '#ffcf3f', 0.3, [0, 0.36, 0.33], [0.5, 0.32, 0.22]);
+    bead(bodyN, '#ffffff', 0.028, [0, 0.47, 0.1]);
+    for (const sx of [-1, 1]) bead(bodyN, '#e07a1a', 0.05, [sx * 0.33, 0.06, 0.05], [0.35, 1.6, 0.5]);
+  }
+
   // nyak, fej, arc
   k.ball(k.inner, B, 0.28, [0, 1.3, -0.62], [0.8, 1.3, 0.9], [-0.5, 0, 0]);
   const head = k.node(k.inner, 0, 1.55, -0.85);
@@ -637,6 +644,11 @@ function unicornAvatar(k, a) {
   if (a.eyes === 'glasses') {                      // napszemüveg: két sötét lencse és egy híd
     eyeN.forEach(p => { const n = faceN(p), c = p.clone().add(n.clone().multiplyScalar(0.035)); bead(head, '#3b2a63', 0.068, c.toArray(), [1, 0.85, 0.3], qLook(n)); bead(head, '#ffffff', 0.016, c.add(n.clone().multiplyScalar(0.02)).add(V3(0, 0.022, 0)).toArray()); });
     k.cyl(head, '#2b2440', 0.013, 0.16, [0, eyeN[0].y + 0.01, -0.3], [0, 0, Math.PI / 2]);
+  }
+
+  if (a.eyes === 'stars') {                        // csillagszemüveg: rózsaszín csillag-keret a szemek előtt, középen híd
+    eyeN.forEach(p => { const n = faceN(p), c = p.clone().add(n.clone().multiplyScalar(0.04)); k.put(head, STAR, '#ff8fc8', c.toArray(), [0.085, 0.085, 0.05], qLook(n)); bead(head, '#ffffff', 0.016, c.add(n.clone().multiplyScalar(0.03)).add(V3(0, 0.02, 0)).toArray()); });
+    k.cyl(head, '#c53b6e', 0.013, 0.16, [0, eyeN[0].y + 0.01, -0.3], [0, 0, Math.PI / 2]);
   }
 
   // szarv: a fej tetején, kicsit előre dőlve (a csont a szarv tövén ül)
@@ -709,6 +721,12 @@ function unicornAvatar(k, a) {
     bead(head, '#ff8fc8', 0.034, [0, 0.31, -0.14], [1, 1.3, 0.6]);
     for (const t of [-0.55, 0.55]) bead(head, '#4aa8ff', 0.018, [Math.sin(t) * 0.124, 0.275, -0.02 - Math.cos(t) * 0.124], [1, 1, 0.6]);
   }
+  if (a.head === 'sunhat') {                       // napkalap: széles szalma karima, kerek tető, rózsaszín szalag, oldalt virág
+    k.cyl(head, '#ffe3a3', 0.34, 0.025, [0, 0.235, 0.0], [0.12, 0, 0]);
+    k.ball(head, '#ffd27a', 0.15, [0, 0.28, 0.01], [1, 0.62, 1]);
+    k.cyl(head, '#ff8fc8', 0.153, 0.04, [0, 0.27, 0.01], [0.12, 0, 0]);
+    bead(head, '#ffffff', 0.04, [0.15, 0.29, -0.05]); bead(head, '#ffcf3f', 0.018, [0.17, 0.3, -0.06]);
+  }
   if (a.head === 'wizard') {
     k.cyl(head, '#5a2fb0', 0.21, 0.025, [0, 0.255, 0.05], [0.25, 0, 0]);
     k.cone(head, '#6a3fc0', 0.15, 0.4, [0, 0.45, 0.1], [0.35, 0, 0]);
@@ -732,6 +750,11 @@ function unicornAvatar(k, a) {
     k.ring(neckN, '#ff5d8f', 0.225, [0, 0, 0], new THREE.Quaternion().setFromAxisAngle(V3(0, 1, 0), -phi).multiply(new THREE.Quaternion().setFromAxisAngle(V3(1, 0, 0), Math.PI / 2)));
     bead(neckN, '#ff5d8f', 0.06, around(0.45, 0.05, -0.14), [0.8, 2.2, 0.45]); bead(neckN, '#ffffff', 0.03, around(0.45, 0.08, -0.2), [1.4, 0.5, 0.4]);
   }
+  if (a.neck === 'bowtie') {                       // csokornyakkendő: kék csokor a nyak elején, középen sötétebb csomó
+    const c = around(0, 0.035, -0.02);
+    for (const sx of [-1, 1]) k.cone(neckN, '#4aa8ff', 0.06, 0.13, [c[0] + sx * 0.065, c[1], c[2]], [0, 0, sx * Math.PI / 2], true);
+    bead(neckN, '#2f7fe0', 0.036, c);
+  }
   if (a.neck === 'cape' || a.neck === 'lilacape') {
     const lilac = a.neck === 'lilacape';
     k.ball(k.inner, lilac ? '#a77bf0' : '#c53b6e', 0.5, [0, 1.06, 0.05], [0.8, 0.5, 1.2]);
@@ -741,6 +764,10 @@ function unicornAvatar(k, a) {
 
   const legsN = legs(k, B, QUAD(0.2, 0.38), 0.78, { r: 0.07, foot: 'hoof', footColor: a.hoof });
   if (a.feet === 'shoes') legsN.forEach(h => { bead(h, '#ffcf3f', 0.03, [0, -0.7, -0.075], [1, 1, 0.6]); bead(h, '#ffffff', 0.02, [0, -0.62, -0.07], [1.4, 0.6, 0.6]); });   // patkócipő: arany csat, fehér szegély
+  if (a.feet === 'socks') legsN.forEach(h => [[-0.44, '#ff5d8f'], [-0.53, '#ffffff'], [-0.62, '#8e5be8']].forEach(([y, c]) => k.cyl(h, c, 0.078, 0.07, [0, y, 0])));   // csíkos zokni a pata fölött
+  if (a.tail === 'stars') [[0, -0.05, 0.12, '#ffcf3f'], [0.04, -0.2, 0.22, '#ff8fc8'], [-0.04, -0.34, 0.32, '#9be6ff'], [0, -0.46, 0.4, '#ffcf3f']].forEach(([x, y, z, c]) => {   // csillagos farokdísz: négy csillag a farkon, két oldalra
+    for (const sx of [-1, 1]) k.put(tail, STAR, c, [x + sx * 0.1, y, z], [0.045, 0.045, 0.05], qLook(V3(sx, 0, 0.3)));
+  });
   if (a.tail === 'ribbon') {                       // csillagos farokszalag: lila masni a farok tövén, alatta arany csillag
     for (const sx of [-1, 1]) k.cone(tail, '#8e5be8', 0.055, 0.12, [sx * 0.065, 0.04, 0.1], [0, 0, sx * Math.PI / 2], true);
     bead(tail, '#c9a3ff', 0.035, [0, 0.04, 0.1]);

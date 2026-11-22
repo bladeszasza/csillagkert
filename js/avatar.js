@@ -27,17 +27,17 @@ export const TABS = [
     { key: 'wing', items: [['none', '∅'], ['feather', '🪶'], ['butterfly', '🦋'], ['fairy', '🧚'], ['rainbow', '🌈']].map(([id, icon]) => ({ id, icon })) },
   ] },
   { id: 'fej', icon: '👑', groups: [
-    { key: 'head', items: [['none', '∅'], ['crown', '👑'], ['flowers', '🌸'], ['bow', '🎀'], ['wizard', '🧙'], ['tiara', '💎']].map(([id, icon]) => ({ id, icon })) },
-    { key: 'eyes', items: [['normal', '👁️'], ['glasses', '🕶️'], ['hearts', '😍']].map(([id, icon]) => ({ id, icon })) },
+    { key: 'head', items: [['none', '∅'], ['crown', '👑'], ['flowers', '🌸'], ['bow', '🎀'], ['wizard', '🧙'], ['tiara', '💎'], ['sunhat', '👒']].map(([id, icon]) => ({ id, icon })) },
+    { key: 'eyes', items: [['normal', '👁️'], ['glasses', '🕶️'], ['hearts', '😍'], ['stars', '🤩']].map(([id, icon]) => ({ id, icon })) },
   ] },
   { id: 'nyak', icon: '🧣', groups: [
-    { key: 'neck', items: [['none', '∅'], ['necklace', '📿'], ['scarf', '🧣'], ['cape', '🦸'], ['pearls', '🤍'], ['lilacape', '🟣']].map(([id, icon]) => ({ id, icon })) },
+    { key: 'neck', items: [['none', '∅'], ['necklace', '📿'], ['scarf', '🧣'], ['cape', '🦸'], ['pearls', '🤍'], ['lilacape', '🟣'], ['bowtie', '🎀']].map(([id, icon]) => ({ id, icon })) },
   ] },
   // 2. kör: farokszalag, cipő, nyereg; varázsnyom (a Varázsvilágban és a versenyen); a játékok kinézete (pálya, buborék)
   { id: 'kieg', icon: '🎀', groups: [
-    { key: 'tail', items: [['none', '∅'], ['ribbon', '🎀']].map(([id, icon]) => ({ id, icon })) },
-    { key: 'feet', items: [['none', '∅'], ['shoes', '👟']].map(([id, icon]) => ({ id, icon })) },
-    { key: 'back', items: [['none', '∅'], ['saddle', '🌼']].map(([id, icon]) => ({ id, icon })) },
+    { key: 'tail', items: [['none', '∅'], ['ribbon', '🎀'], ['stars', '⭐']].map(([id, icon]) => ({ id, icon })) },
+    { key: 'feet', items: [['none', '∅'], ['shoes', '👟'], ['socks', '🧦']].map(([id, icon]) => ({ id, icon })) },
+    { key: 'back', items: [['none', '∅'], ['saddle', '🌼'], ['backpack', '🎒']].map(([id, icon]) => ({ id, icon })) },
   ] },
   { id: 'varazs', icon: '✨', groups: [
     { key: 'trail', items: [['none', '∅'], ['stars', '⭐'], ['hearts', '💗'], ['rainbow', '🌈'], ['bubbles', '🫧']].map(([id, icon]) => ({ id, icon })) },

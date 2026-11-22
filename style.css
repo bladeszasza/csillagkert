@@ -748,3 +748,10 @@ button { touch-action: none; }
 .pet-toys { position: absolute; z-index: 4; left: calc(18px + env(safe-area-inset-left, 0px)); bottom: calc(130px + env(safe-area-inset-bottom, 0px)); width: 110px; height: 110px; font-size: 104px; line-height: 1; padding: 0; border: 0; background: none; }
 .pet-toys:active { transform: scale(.92); }
 .treat-btn.pet-treat { bottom: calc(140px + env(safe-area-inset-bottom, 0px)); }
+/* 3. kör: matricák a Varázsvilágba – a gomb a tarisznya többi gombja szerint, fölötte a képek választója */
+.ow-stkpal { position: absolute; z-index: 6; right: calc(12px + env(safe-area-inset-right, 0px)); bottom: calc(248px + env(safe-area-inset-bottom, 0px));
+  max-width: min(440px, calc(100% - 24px)); display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; padding: 10px; border-radius: 22px;
+  background: rgba(255,255,255,.95); border: 4px solid #3b2a63; box-shadow: 0 6px 0 #cdb8f2; }
+.ow-stkpal[hidden] { display: none; }
+.ow-stkpick { width: 64px; height: 64px; font-size: 52px; line-height: 1; padding: 0; border-radius: 50%; border: 3px solid #e6d6ff; background: #fff; display: flex; align-items: center; justify-content: center; }
+.ow-stkpick:active { transform: scale(.9); }
