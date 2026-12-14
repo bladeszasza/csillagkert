@@ -170,6 +170,7 @@ input, select, textarea { -webkit-user-select: text; user-select: text; -webkit-
 #p-fix, #p-errbox { text-align: left; margin: 10px 0; } #p-fix summary, #p-errbox summary { font-weight: 700; cursor: pointer; min-height: 44px; display: flex; align-items: center; gap: 6px; }
 #p-fix summary::before, #p-errbox summary::before { content: '▸'; } #p-fix[open] summary::before, #p-errbox[open] summary::before { content: '▾'; }
 #parent .fixrow { display: flex; gap: 8px; } #parent .fixrow input { flex: 1; }
+#parent .p-audiodiag { text-align: left; font-size: 12px; white-space: pre-wrap; word-break: break-word; background: #f6f2fc; border-radius: 10px; padding: 8px; max-height: 180px; overflow: auto; margin: 0; }
 #p-fix-list .fx { display: flex; align-items: center; gap: 8px; padding: 4px 0; border-bottom: 1px dashed #e0d6f5; } #p-fix-list .fx span { flex: 1; }
 @media print {
   body.print-progress > *:not(#parent) { display: none !important; }

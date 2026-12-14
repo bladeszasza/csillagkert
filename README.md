@@ -556,6 +556,9 @@ ott a csillagok elölről indulnak. Az állás a szülői sarokból fájlba ment
   kiáltvány-táblázat (melyik hely melyik értéket szolgálja) és a tervtől való eltérések egy helyen.
 - Kiejtés meghallgatása: `tests/listen.html` – állomásonként 30 véletlen mondat a valódi feladatokból, úgy felolvasva,
   ahogy Rozi mondja (a szülő javításaival együtt); a mentéshez nem nyúl.
+- Hangdiagnosztika: `tests/hang.html` – külön próbálja a felolvasást, a játékhangokat és a kettőt együtt (mint a játékban),
+  és naplózza a hangmotor állapotát; ha iPaden elakad a hang, ennek az eredménye mutatja meg, melyik rész a hibás.
+  A szülői sarok hangpróbája is kiírja a hangmotor állapotát és a csengő jelszintjét.
 - iPades ellenőrző lista a szülőnek: `tests/ipad.html` – kipipálható és nyomtatható (hang, ceruza, képernyő, sebesség,
   mentés, szülői sarok, tetszik-e); a pipákat csak ez az oldal jegyzi meg.
 - Varázsvilág tízperces próbafutása: `tests/soak.html` (`?perc=1` rövid próba). A játékidőt a teszt lépteti, minden

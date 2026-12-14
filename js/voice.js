@@ -4,6 +4,7 @@
 import { progress } from './progress.js';
 import { getScope } from './scope.js';
 import { speechText, LEXICON } from './speech-fix.js';
+import { logAudio } from './audio.js';
 
 let voice = null;
 let enabled = true;
@@ -89,8 +90,9 @@ export function say(text, { rate = 0.85, remember = true } = {}) {
         u.voice = voice; u.lang = voice.lang || 'hu-HU'; u.rate = rate; u.pitch = 1.1; u.volume = speechVol();
         let ended = false;
         const end = () => { if (ended) return; ended = true; clearTimeout(guard); next(); };
-        u.onstart = () => { if (my === token) emit(true); };
-        u.onend = u.onerror = end;
+        u.onstart = () => { logAudio('beszéd indul (' + (voice.name || '?') + ')'); if (my === token) emit(true); };
+        u.onend = end;
+        u.onerror = e => { logAudio('beszéd hiba: ' + (e?.error || '?')); end(); };
         const guard = setTimeout(end, 2500 + u.text.length * 120);   // ha a vége-jelzés nem érkezik meg, ne ragadjon el
         synth.speak(u);
       } catch (e) { finish(); }

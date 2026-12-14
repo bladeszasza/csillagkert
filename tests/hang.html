@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Csillagkert – hangdiagnosztika</title>
+<style>
+  /* Hangdiagnosztika a szülőnek: külön-külön kipróbálja a felolvasást és a játékhangokat, hogy kiderüljön, melyik akad el.
+     A mentéshez nem nyúl, nevet nem mond (fix mondattal dolgozik), semmit nem küld sehová. */
+  :root { --ink: #2b2140; --mute: #6d6480; --line: #d9d2e6; }
+  body { font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; color: var(--ink); background: #fff; margin: 0; padding: 18px; font-size: 16px; line-height: 1.4; }
+  h1 { font-size: 22px; margin: 0 0 4px; } .sub { color: var(--mute); margin: 0 0 12px; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; margin: 10px 0; align-items: center; }
+  select, button { font: inherit; padding: 10px 14px; border-radius: 10px; border: 1px solid #8e5be8; background: #f3ecff; min-height: 48px; }
+  button b { display: inline-block; min-width: 1.4em; }
+  ol li { margin: 4px 0; }
+  #state { font-weight: 700; }
+  #log { white-space: pre-wrap; font-size: 13px; background: #f6f2fc; border-radius: 10px; padding: 10px; min-height: 120px; }
+</style>
+</head>
+<body>
+<h1>Hangdiagnosztika</h1>
+<p class="sub">Minden próba előtt nyomd meg az <b>Újratöltés</b> gombot, hogy tiszta lappal induljon. Írd fel, melyiknél mit hallottál (teljes mondat? csengő?), és küldd el a lenti naplóval együtt (képernyőkép is jó).</p>
+<div class="row"><label>Magyar hang: <select id="voice"></select></label><button id="reload">↻ Újratöltés</button></div>
+<ol>
+  <li><button id="t1"><b>1</b> Csak beszéd</button> – játékhang-motor nélkül</li>
+  <li><button id="t2"><b>2</b> Csak csengő</button> – hangmód beállítása nélkül</li>
+  <li><button id="t3"><b>3</b> Csengő „lejátszás” hangmóddal</button></li>
+  <li><button id="t4"><b>4</b> Mint a játékban</button> – hangmotor indul, rögtön utána beszéd, a végén csengő</li>
+  <li><button id="t5"><b>5</b> A játék csengője</button> – az 1. próba után újratöltés nélkül is nyomd meg: így kiderül, a beszéd után szól-e</li>
+</ol>
+<p id="state"></p>
+<div id="log"></div>
+<script type="module">
+  import { unlock, ding, audioLog, audioStatus, outputLevel } from '../js/audio.js';
+  const $ = id => document.getElementById(id);
+  const TEXT = 'Szia! Én Rozi vagyok, a robot. Ez egy hosszabb próbamondat, hogy halljuk, végig tudom-e mondani. Most a csengő szól.';
+  const t0 = performance.now(), lines = [];
+  const log = m => { lines.push(((performance.now() - t0) / 1000).toFixed(2) + ' mp: ' + m); render(); };
+  let myCtx = null;
+  function render() {
+    const s = navigator.audioSession;
+    $('state').textContent = 'hangmód: ' + (s ? s.type + ' / ' + (s.state || '?') : 'nincs (régebbi iOS)') + ' · saját motor: ' + (myCtx ? myCtx.state : '–') + ' · játék motorja: ' + audioStatus();
+    $('log').textContent = lines.concat(audioLog.length ? ['— a játék hangmotorjának naplója —', ...audioLog] : []).join('\n');
+  }
+  setInterval(render, 500);
+  log(navigator.userAgent.replace(/\s*\(KHTML.*?\)/, ''));
+  const synth = window.speechSynthesis;
+  const hu = () => (synth ? synth.getVoices() : []).filter(v => (v.lang || '').toLowerCase().replace('_', '-').startsWith('hu'));
+  function fillVoices() {
+    const sel = $('voice'), cur = sel.value; sel.innerHTML = '';
+    for (const v of hu()) { const o = document.createElement('option'); o.value = v.voiceURI; o.textContent = v.name + (v.localService ? '' : ' (hálózati)'); sel.append(o); }
+    if (cur) sel.value = cur;
+    if (!sel.options.length) { const o = document.createElement('option'); o.textContent = 'nincs magyar hang'; sel.append(o); }
+  }
+  if (synth) { fillVoices(); synth.addEventListener?.('voiceschanged', fillVoices); } else log('NINCS speechSynthesis');
+  const pickVoice = () => hu().find(v => v.voiceURI === $('voice').value) || hu()[0] || null;
+  function speak(text) {
+    return new Promise(res => {
+      if (!synth) return res();
+      const v = pickVoice(), u = new SpeechSynthesisUtterance(text); window.__u = u;   // hivatkozás, hogy ne dobja el idő előtt
+      if (v) { u.voice = v; u.lang = v.lang; } else u.lang = 'hu-HU';
+      u.rate = 0.85; u.pitch = 1.1;
+      const s = performance.now(); let n = 0;
+      u.onstart = () => log('beszéd indul: ' + (v ? v.name : 'alapértelmezett'));
+      u.onboundary = e => { n++; if (e.charIndex != null && n % 4 === 0) log('… ' + JSON.stringify(text.slice(e.charIndex, e.charIndex + 12))); };
+      u.onpause = () => log('beszéd: szünet (pause)');
+      u.onend = () => { log('beszéd vége (' + ((performance.now() - s) / 1000).toFixed(1) + ' mp)'); res(); };
+      u.onerror = e => { log('beszéd HIBA: ' + (e.error || '?')); res(); };
+      log('speak() – speaking=' + synth.speaking + ', pending=' + synth.pending);
+      synth.speak(u);
+    });
+  }
+  async function bells(c, busNode) {
+    let peak = 0; const m = setInterval(() => { peak = Math.max(peak, outputLevel()); }, 40);
+    if (busNode) { for (const [f, w] of [[784, 0], [1047, 0.5]]) { const o = c.createOscillator(), g = c.createGain(), t = c.currentTime + w; o.type = 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.4, t + 0.01); g.gain.setTargetAtTime(0.0001, t + 0.2, 0.15); o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + 1); } }
+    else { ding(784, { dur: 0.6 }); ding(1047, { dur: 0.6, when: 0.5 }); }
+    await new Promise(r => setTimeout(r, 1400)); clearInterval(m);
+    log('csengő lejátszva' + (busNode ? ' (saját motor, óra ' + c.currentTime.toFixed(2) + ' mp)' : ', jelszint: ' + peak.toFixed(3)));
+  }
+  function ownCtx() {
+    myCtx = new (window.AudioContext || window.webkitAudioContext)();
+    myCtx.addEventListener?.('statechange', () => log('saját motor állapota: ' + myCtx.state));
+    myCtx.resume().then(() => log('saját motor fut'), e => log('saját motor HIBA: ' + e));
+    return myCtx;
+  }
+  $('reload').onclick = () => location.reload();
+  $('t1').onclick = async () => { log('— 1. próba: csak beszéd —'); await speak(TEXT); };
+  $('t2').onclick = async () => { log('— 2. próba: csak csengő —'); const c = ownCtx(); await new Promise(r => setTimeout(r, 300)); await bells(c, true); };
+  $('t3').onclick = async () => {
+    log('— 3. próba: csengő lejátszás hangmóddal —');
+    try { if (navigator.audioSession) { navigator.audioSession.type = 'playback'; log('hangmód → playback'); } } catch (e) { log('hangmód HIBA: ' + e); }
+    const c = ownCtx(); await new Promise(r => setTimeout(r, 300)); await bells(c, true);
+  };
+  $('t4').onclick = async () => { log('— 4. próba: mint a játékban —'); unlock(); await speak(TEXT); await bells(null, false); };
+  $('t5').onclick = async () => { log('— 5. próba: a játék csengője —'); unlock(); await new Promise(r => setTimeout(r, 300)); await bells(null, false); };
+</script>
+</body>
+</html>

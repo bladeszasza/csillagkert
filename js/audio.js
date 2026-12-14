@@ -6,6 +6,37 @@ import { getScope } from './scope.js';
 
 let ctx = null, master = null, silentEl = null, analyser = null;
 const buses = {};
+// Rövid napló a hangmotorról (a szülői hangpróba és a tests/hang.html mutatja; csak a memóriában él)
+export const audioLog = [];
+export function logAudio(msg) { audioLog.push((performance.now() / 1000).toFixed(1) + ' mp: ' + msg); if (audioLog.length > 40) audioLog.shift(); }
+// Épp beszél-e Rozi. Beszéd közben a hangmotorhoz nem nyúlunk: iPaden a hangkimenet átállítása elvághatja a mondatot.
+const speaking = () => { try { return !!(window.speechSynthesis && (speechSynthesis.speaking || speechSynthesis.pending)); } catch (e) { return false; } };
+let deferred = false;
+function resumeLater() {           // a beszéd végén (legkésőbb 15 mp múlva) indítjuk újra a hangmotort
+  if (deferred) return; deferred = true; const t0 = performance.now();
+  const tick = () => { if (speaking() && performance.now() - t0 < 15000) return void setTimeout(tick, 250); deferred = false; safeResume('beszéd után'); };
+  setTimeout(tick, 250);
+}
+function safeResume(why) {
+  if (!ctx || ctx.state === 'running' || ctx.state === 'closed') return;
+  if (speaking()) return resumeLater();
+  logAudio('indítás (' + why + ', ' + ctx.state + ')');
+  ctx.resume().catch(e => logAudio('indítási hiba: ' + (e?.name || e)));
+}
+// Elakadt kimenet: az állapot "running", de az óra nem halad (iPadOS megszakítás után). Ilyenkor új hangmotor kell.
+function checkStuck() {
+  const c = ctx; if (!c || c.state !== 'running') return;
+  const t = c.currentTime;
+  setTimeout(() => {
+    if (c !== ctx || c.state !== 'running' || document.visibilityState !== 'visible' || speaking() || c.currentTime > t) return;
+    logAudio('elakadt hangmotor (óra áll): újraépítés'); rebuild();
+  }, 700);
+}
+function rebuild() {
+  const old = ctx; ctx = null; master = null; analyser = null;
+  try { old?.close?.().catch(() => {}); } catch (e) {}
+  audio(); safeResume('újraépítés');
+}
 const BUS_GAIN = { music: 1.0, sfx: 0.9, animal: 1.0, ui: 0.7 };
 const LEVELS = [0.5, 0.8, 1.0];                 // szülői hangerő: halk / közepes / hangos
 let level = 2;
@@ -40,7 +71,9 @@ export function audio() {
     ctx = new (window.AudioContext || window.webkitAudioContext)();
     const chain = buildChain(ctx); master = chain.out; Object.assign(buses, chain.buses);
     analyser = ctx.createAnalyser(); analyser.fftSize = 2048; chain.tail.connect(analyser);
-    ctx.addEventListener?.('statechange', () => { if (ctx.state !== 'running' && document.visibilityState === 'visible') ctx.resume().catch(() => {}); });
+    const me = ctx;
+    ctx.addEventListener?.('statechange', () => { if (me !== ctx) return; logAudio('állapot: ' + me.state); if (me.state !== 'running' && document.visibilityState === 'visible') safeResume('állapotváltás'); });
+    logAudio('új hangmotor (' + ctx.state + ', ' + ctx.sampleRate + ' Hz)');
   } catch (e) { ctx = null; }
   return ctx;
 }
@@ -48,8 +81,9 @@ export function audio() {
 // Felhasználói koppintásból kell hívni (iOS): elindítja a hangot, és beállítja, hogy a néma kapcsoló mellett is szóljon.
 export function unlock() {
   const c = audio(); if (!c) return null;
-  if (c.state !== 'running') c.resume().catch(() => {});
-  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+  if (c.state !== 'running') safeResume('koppintás');
+  // Csak egyszer állítjuk be (és beszéd közben soha): az ismételt beállítás iPaden újraindíthatja a hangkimenetet.
+  try { if (navigator.audioSession && navigator.audioSession.type !== 'playback' && !speaking()) { navigator.audioSession.type = 'playback'; logAudio('audioSession: playback'); } } catch (e) {}
   // Régebbi iOS (nincs audioSession): egy hangtalan, ismétlődő <audio> elem "lejátszás" módba teszi az oldalt.
   if (!navigator.audioSession && isIOS() && !silentEl) {
     try {
@@ -69,9 +103,19 @@ function silentWavUrl() {             // 0,5 mp csend, 8 kHz, 8 bit mono WAV
 }
 // Bármely érintés és a lapra visszatérés újraéleszti a hangot (iOS "interrupted" állapot, háttérből visszatérés)
 if (typeof document !== 'undefined') {
-  const wake = () => { if (ctx && ctx.state !== 'running') ctx.resume().catch(() => {}); };
+  let lastCheck = 0;
+  const wake = () => {
+    if (!ctx) return;
+    if (ctx.state !== 'running') return safeResume('érintés');
+    const n = performance.now(); if (n - lastCheck > 4000) { lastCheck = n; checkStuck(); }   // ritkán: áll-e az óra
+  };
   document.addEventListener('pointerdown', wake, true);
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') wake(); });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { lastCheck = 0; wake(); } });
+}
+// Összefoglaló a szülői hangpróbához: a motor állapota és a rendszer hangmódja
+export function audioStatus() {
+  const s = typeof navigator !== 'undefined' ? navigator.audioSession : null;
+  return 'hangmotor: ' + (ctx ? ctx.state + ', óra ' + ctx.currentTime.toFixed(1) + ' mp' : 'nincs') + (s ? '; hangmód: ' + s.type + '/' + (s.state || '?') : '');
 }
 
 export const bus = (name = 'sfx') => (audio(), buses[name] || buses.sfx || null);

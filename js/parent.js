@@ -3,7 +3,7 @@
 import { progress, MARKS } from './progress.js';
 import { say, hasHungarianVoice, listHuVoices, chooseVoice, currentVoiceName } from './voice.js';
 import { STATIONS } from './curriculum.js';
-import { unlock, getLevel, setLevel, playNote, isRunning } from './audio.js';
+import { unlock, getLevel, setLevel, playNote, isRunning, outputLevel, audioStatus, audioLog } from './audio.js';
 import { calmChoice, setCalm } from './motion.js';
 import { icon } from './icons.js';
 import { progressMap } from './progress-map.js';
@@ -155,8 +155,14 @@ export function setupParent(restart) {
   $('p-test').addEventListener('click', async () => {
     unlock();
     await say('Szia' + (name.value ? ' ' + name.value : '') + '! Ügyes vagy! Most a csengő szól.', { remember: false });
+    let peak = 0; const meter = setInterval(() => { peak = Math.max(peak, outputLevel()); }, 50);
     await playNote(784, { inst: 'bell', dur: 0.9 }); await playNote(1047, { inst: 'bell', dur: 0.9 });
+    clearInterval(meter);
     if (!isRunning()) voiceInfo.textContent += ' ⚠️ A játékhangok motorja nem indult el ezen az eszközön.';
+    // Hibakereséshez: a hangmotor állapota, a csengő jelszintje és a napló vége (nevet nem tartalmaz)
+    let diag = $('p-audiodiag');
+    if (!diag) { diag = document.createElement('pre'); diag.id = 'p-audiodiag'; diag.className = 'p-audiodiag'; $('p-test').parentElement.after(diag); }
+    diag.textContent = audioStatus() + '; csengő jelszint: ' + peak.toFixed(3) + '\n' + audioLog.slice(-8).join('\n');
   });
   $('p-close').addEventListener('click', () => {
     panel.hidden = true;
