@@ -8,6 +8,7 @@ export const REWARDS = {
   foodcatch: () => import('./foodcatch.js'),
   healthy: () => import('./healthy.js'),
   race: () => import('./race.js'),
+  runner: () => import('./runner.js'),
   pet: () => import('./pet.js'),
   openworld: () => import('./openworld.js'),
   dressup: () => import('./dressup.js'),

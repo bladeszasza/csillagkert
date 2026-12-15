@@ -427,6 +427,65 @@ export async function testMinigames(ok) {
         ok('verseny: ugrás, pata és ünneplés hangja; a célban együtt ünnepelnek', k1.includes('boing') && k1.includes('step') && k1.includes('cheer') && R.S.phase === 'done' && !busyAfter && Math.abs(a1 + Math.PI / 2) < 0.1 && Math.abs(a2 - Math.PI / 2) < 0.1, `hangok: ${[...new Set(k1)].join(',')}; fázis ${R.S.phase}; foglalt ${busyAfter}; szögek ${a1.toFixed(2)}, ${a2.toFixed(2)}`);
       },
     });
+    // Szivárványösvény: bevezető (lassítás a mozdulatig), húzás-mozdulatok, autopilóta hosszú futás, életek, csillag- és almaélet, célkapu
+    await lifecycle(ok, 'Szivárványösvény', () => import('../js/rewards/runner.js'), {
+      settle: 100, opts: { avatar: LOOK, manual: true, runner: { best: 0, learned: false }, friends: ['bunny', 'dog', 'duck', 'frog', 'hen', 'cow'], runnerLearned: () => { window.__rnLearned = (window.__rnLearned || 0) + 1; } },
+      during: async h => {
+        const R = h.__runner, S = R.S, hintEl = h.querySelector('.rn-hint'), s0 = spoken(); window.__rnLearned = 0;
+        ok('Szivárványösvény: a játékos a saját, felöltöztetett unikornisa', wears(R.me, LOOK), `${R.me?.userData.parts.length} alkatrész`);
+        ok('Szivárványösvény: csak a gyerek kertjének részei és lakói (Ausztrália, Afrika még nincs)', R.bios.join() === 'kert,to,tanya', R.bios.join());
+        // bevezető: minden leckénél megáll az idő, amíg a mozdulat meg nem történik; élet nem fogy
+        const seen = []; let minTs = 1, wait0 = 0;
+        for (let t = 0; t < 150 && S.learn; t += 1 / 30) {
+          if (!hintEl.hidden) { minTs = Math.min(minTs, S.tscale); if ((wait0 += 1 / 30) > 0.5) { const k = hintEl.className.split(' ')[1]; seen.push(k); if (k === 'jump') R.jump(); else if (k === 'duck') R.duck(); else R.lane(S.lane === 1 ? -1 : 1); wait0 = 0; await wait(200); } }
+          R.step(1 / 30);
+        }
+        const taught = window.__spoken.slice(s0).join(' | ');
+        ok('Szivárványösvény: a bevezető mozdulatonként tanít (lassít, megvárja), élet nem fogy, a profil megjegyzi', !S.learn && seen.join() === 'jump,jump,lane,lane,duck,duck' && minTs < 0.2 && S.lives === 3 && window.__rnLearned === 1
+          && /Koppints/.test(taught) && /oldalra/.test(taught) && /lefelé/.test(taught), `${seen.join(',')}; leglassabb ${minTs.toFixed(2)}; élet ${S.lives}; mentve ${window.__rnLearned}; ${taught.slice(0, 160)}`);
+        // mozdulatok ujjal: húzás jobbra, balra, lefelé, felfelé, koppintás
+        const root = h.querySelector('.runner'), r = root.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+        const swipe = (dx, dy) => { pe(root, 'pointerdown', cx, cy, 7); pe(root, 'pointermove', cx + dx / 2, cy + dy / 2, 7); pe(root, 'pointermove', cx + dx, cy + dy, 7); pe(root, 'pointerup', cx + dx, cy + dy, 7); };
+        const settle = () => { for (let i = 0; i < 40; i++) R.step(1 / 30); };
+        R.obstacles.splice(0).forEach(o => o.mesh.parent?.remove(o.mesh)); S.nextGen = S.s + 200; settle();
+        const l0 = S.lane; swipe(120, 8); const l1 = S.lane; swipe(-120, 5); swipe(-120, 5); const l2 = S.lane; settle();
+        swipe(6, 120); const ducked = S.duck > 0; settle();
+        swipe(4, -120); const jumped = !S.grounded; settle();
+        pe(root, 'pointerdown', cx, cy, 8); pe(root, 'pointerup', cx + 3, cy, 8); const tapped = !S.grounded; settle();
+        ok('Szivárványösvény: húzás jobbra/balra = sávváltás, lefelé = lebukás, felfelé és koppintás = ugrás', l1 === l0 + 1 && l2 === -1 && ducked && jumped && tapped, `sáv ${l0}→${l1}→${l2}, lebukás ${ducked}, ugrás ${jumped}, koppintás ${tapped}`);
+        // autopilóta 2 percig: jó mozdulat időben → messzire jut; a nehézség beáll (sebesség legfeljebb 11 m/s)
+        let maxV = 0;
+        S.nextGen = S.s + 20;
+        for (let t = 0; t < 130; t += 1 / 30) {
+          const o = R.obstacles.filter(q => q.s > S.s + 0.2 && (q.lane == null || q.lane === S.lane)).sort((a, b) => a.s - b.s)[0];
+          if (o) { const tt = (o.s - S.s) / Math.max(1, S.v);
+            if (o.kind === 'jump' && tt < 0.3 && S.grounded) R.jump();
+            else if (o.kind === 'duck' && tt < 0.35 && S.duck <= 0) R.duck();
+            else if (o.kind === 'block' && tt < 0.8) { const blocked = new Set(R.obstacles.filter(q => q.kind === 'block' && Math.abs(q.s - o.s) < 1).map(q => q.lane)); const free = [-1, 0, 1].filter(l => !blocked.has(l)).sort((a, b) => Math.abs(a - S.lane) - Math.abs(b - S.lane))[0]; if (free != null) R.lane(Math.sign(free - S.lane)); } }
+          R.step(1 / 30); maxV = Math.max(maxV, S.v);
+        }
+        R.render(); const info = R.info();
+        ok('Szivárványösvény: jó mozdulatokkal messzire jut (minden minta teljesíthető), a sebesség beáll; kevés rajzolási hívás', S.s > 1200 && S.hits <= 1 && maxV <= 11.01 && maxV > 10.5 && info.calls <= 60 && info.triangles < 200000 && R.npcs.length > 0,
+          `${Math.floor(S.s)} m, ütközés ${S.hits}, csúcssebesség ${maxV.toFixed(2)}, ${info.calls} hívás, ${Math.round(info.triangles / 1000)}k háromszög, állatok ${R.npcs.map(n => n.id).join(',')}`);
+        // életek: 100 csillag = +1 élet, aranyalma = +1, legfeljebb 5; ütközésre fogy, a végén kártya, a futás nem foglalt
+        S.lives = 3; S.starsRun = 99; S.nextGen = S.s + 400; R.obstacles.splice(0).forEach(o => o.mesh.parent?.remove(o.mesh));
+        R.stars.push({ s: S.s + 2, lane: S.lane, y: 1.0, taken: false }); for (let i = 0; i < 15; i++) R.step(1 / 30);
+        const afterStars = S.lives;
+        for (let k = 0; k < 3; k++) { R.addObstacle(S.s + 3, 'block', S.lane); S.inv = 0; for (let i = 0; i < 20; i++) R.step(1 / 30); }
+        const l3 = soundMark(); S.inv = 0; R.addObstacle(S.s + 3, 'block', S.lane); for (let i = 0; i < 20; i++) R.step(1 / 30);
+        const card = h.querySelector('.race-card'), again = card?.querySelector('.again');
+        ok('Szivárványösvény: 100 csillag egy életet ad; ütközésre fogy az élet; a végén kedves kártya, a futás nem foglal', afterStars === 4 && S.lives === 0 && S.phase === 'end' && !h.__busy() && !!again && kinds(l3).includes('bump'),
+          `csillag után ${afterStars} élet, most ${S.lives}, ${S.phase}, foglalt: ${h.__busy()}, kártya: ${!!card}`);
+        // újra: tiszta lap, a bevezető már nincs; a játékidő vége célkaput hoz, ott ünnepléssel ér véget
+        again.click(); for (let i = 0; i < 60; i++) R.step(1 / 30);
+        const fresh = S.lives === 3 && S.phase === 'run' && !S.learn && S.s < 20;
+        h.__soon(); const gateAt = S.gateS;
+        for (let t = 0; t < 30 && S.phase !== 'end'; t += 1 / 30) { const o = R.obstacles.find(q => q.s > S.s && q.s - S.s < 3 && (q.lane == null || q.lane === S.lane)); if (o) { if (o.kind === 'jump') R.jump(); else if (o.kind === 'duck') R.duck(); else R.lane(S.lane === 1 ? -1 : 1); } R.step(1 / 30); }
+        await wait(400);
+        ok('Szivárványösvény: újrakezdve nincs bevezető; a játékidő vége előtt célkapu jön, ott ünnepléssel ér véget', fresh && gateAt > 50 && S.ended === 'goal' && !h.__busy() && /Célba értél/.test(window.__spoken.slice(-3).join(' ')),
+          `újra: ${fresh}; kapu ${Math.round(gateAt)} m, vége: ${S.ended}, ${window.__spoken.slice(-1)[0]}`);
+      },
+    });
     await lifecycle(ok, 'Buborékpukkasztás', () => import('../js/rewards/bubbles.js'));
     await lifecycle(ok, 'Csillagfogó cica', () => import('../js/rewards/foodcatch.js'));
     await lifecycle(ok, 'Unikornis-öltöztető', () => import('../js/rewards/dressup.js'), {

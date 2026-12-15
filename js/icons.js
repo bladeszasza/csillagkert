@@ -124,6 +124,12 @@ export const ICONS = {
   'ui-play': `<path d="M22 12l30 20-30 20z" fill="#fff" ${L()}/>`,
   'ui-heart': `<path d="${heartPath(32, 46, 1.9)}" fill="#ff3d7f" ${L()}/>${shine(21, 22, 3, 5.5, 35)}`,
   'ui-retry': `<path d="M50 30a19 19 0 1 1-6-13" fill="none" ${L(K, 6)}/><path d="M48 6l-2 15-14-4z" fill="${K}" ${L(K, 3)}/>`,
+  // Szivárványösvény: kanyargó ösvény a messzeségbe, a végén csillag
+  'g-runner': `<path d="M6 58C14 44 40 46 34 34 29 25 22 24 30 14" fill="none" ${L(K, 15)}/><path d="M6 58C14 44 40 46 34 34 29 25 22 24 30 14" fill="none" stroke="#ffe3a8" stroke-width="10" stroke-linecap="round"/><path d="M6 58C14 44 40 46 34 34 29 25 22 24 30 14" fill="none" stroke="#ff8fc8" stroke-width="2.5" stroke-dasharray="5 5"/><path d="${starPath(46, 14, 10)}" fill="#ffcf3f" ${L(K, 2.5)}/><circle cx="12" cy="30" r="6" fill="#7fd36b" ${L(K, 2.5)}/><circle cx="52" cy="44" r="7" fill="#7fd36b" ${L(K, 2.5)}/>`,
+  'ui-star': `<path d="${starPath(32, 33, 26)}" fill="#ffcf3f" ${L()}/>${shine(24, 24, 3, 5, 35)}`,
+  // húzás oldalra (kitérés) és lefelé (lebukás) a Szivárványösvényen
+  'ui-swipe': `<path d="M4 32l14-13v8h28v-8l14 13-14 13v-8H18v8z" fill="#7fd0ff" ${L()}/>`,
+  'ui-duck': `<path d="M32 58L12 36h12V8h16v28h12z" fill="#c9a3ff" ${L()}/>`,
   'ui-jump': `<path d="M32 8L12 30h12v24h16V30h12z" fill="#ffcf3f" ${L()}/>`,
   // a Varázsvilág varázslényei (js/world-map.js, CREATURES) és a Varázskönyv
   'cr-barany': `<circle cx="22" cy="34" r="12" fill="#fff" ${L()}/><circle cx="40" cy="32" r="13" fill="#fff" ${L()}/><circle cx="32" cy="24" r="12" fill="#fff" ${L()}/><path d="M24 46v10M40 46v10" ${L(K, 4)}/><ellipse cx="32" cy="38" rx="9" ry="8" fill="#6a5a7a" ${L()}/><circle cx="29" cy="37" r="1.8" fill="#fff"/><circle cx="35" cy="37" r="1.8" fill="#fff"/>`,

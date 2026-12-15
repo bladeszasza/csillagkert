@@ -17,9 +17,9 @@ export const dayKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMont
 // hány jutalomkört játszott ma (másik napon rögzített szám már nem számít)
 export const roundsToday = (s, day = dayKey()) => (s && s.roundsDay === day ? Math.max(0, Math.floor(+s.roundsToday || 0)) : 0);
 // Egy jutalomkörön belül játékonként legfeljebb ennyi szív jár (a szívet nem lehet "gyűjtögetni", a jó tett számít)
-export const HEART_CAPS = { healthy: 3, pet: 3, race: 3, foodcatch: 2, openworld: 4 };
+export const HEART_CAPS = { healthy: 3, pet: 3, race: 3, foodcatch: 2, openworld: 4, runner: 2 };
 // Ezek a játékok adnak ajándékot; az öltöztető fogadja őket (ott a megnyert ruhák várnak), ezért ő maga nem ad.
-export const GIFT_SOURCES = ['race', 'healthy', 'pet', 'foodcatch', 'bubbles', 'openworld', 'sparkhorn'];
+export const GIFT_SOURCES = ['race', 'healthy', 'pet', 'foodcatch', 'bubbles', 'openworld', 'sparkhorn', 'runner'];
 
 const int = (v, lo, hi, d) => (v !== null && v !== '' && Number.isFinite(+v) ? Math.max(lo, Math.min(hi, Math.floor(+v))) : d);
 const OLD_ENTRY = /^[\p{L}0-9:_-]{1,24}$/u;               // a régi mentés ajándék-bejegyzései (pl. "race-1700000000000")

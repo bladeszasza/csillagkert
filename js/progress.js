@@ -40,6 +40,7 @@ const fresh = () => ({
   roundsDay: '', roundsToday: 0,   // ma hány jutalomkört játszott: aznap minden kör után több csillag kell, másnap elölről
   dress: null,       // az öltöztető állása
   world: null,       // a Varázsvilág: { seed, found, adv, met } – a világ magja, a megtalált nevezetességek, a kaland állása { i, n }, a varázslény-barátok (js/world-map.js)
+  runner: null,      // a Szivárványösvény: { best, learned, runs } – a legmesszebb futás méterben, megtanulta-e a mozdulatokat, hány futás
   story: null,       // a mostani kör meséje { id, step, ended } (js/story.js)
   storiesUsed: [],   // a már sorra került mesék (hogy ne ismétlődjenek, amíg mind sorra nem kerül)
   week: null,        // a nagy mese állása { id, ch, day, heard } (js/story-week.js: öt fejezet öt játéknapon át)
@@ -56,6 +57,12 @@ function cleanWeek(w) {
   const ch = Math.floor(+w.ch);
   return { id: w.id, ch: ch >= 1 && ch <= 5 ? ch : 5, day: typeof w.day === 'string' && /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(w.day) ? w.day : '', heard: w.heard === true };
 }
+// a Szivárványösvény állása: korlátos számok
+function cleanRunner(r) {
+  if (!r || typeof r !== 'object' || Array.isArray(r)) return null;
+  const n = (v, hi) => (Number.isFinite(+v) ? Math.max(0, Math.min(hi, Math.floor(+v))) : 0);
+  return { best: n(r.best, 1000000), learned: r.learned === true, runs: n(r.runs, 1000000) };
+}
 // Saját (megbízható) mentés rendbetétele: hiányzó mezők pótlása, régi mezők elhagyása
 function normalize(raw) {
   const had = !!raw && typeof raw === 'object';
@@ -67,6 +74,7 @@ function normalize(raw) {
   for (const k of ['hist', 'lastSt', 'storiesUsed', 'weeksUsed']) if (!Array.isArray(s[k])) s[k] = [];
   if (!s.story || typeof s.story !== 'object' || Array.isArray(s.story)) s.story = null;
   s.week = cleanWeek(s.week);
+  s.runner = cleanRunner(s.runner);
   if (typeof s.roundsDay !== 'string') s.roundsDay = '';
   if (!s.world || typeof s.world !== 'object' || !Number.isFinite(+s.world.seed)) s.world = null;
   else { if (!Array.isArray(s.world.found)) s.world.found = []; if (!Array.isArray(s.world.met)) s.world.met = []; s.world.adv = cleanAdventure(s.world.adv); s.world.stk = cleanStickers(s.world.stk); }
@@ -114,6 +122,7 @@ function sanitize(raw) {
   if (Array.isArray(raw.storiesUsed)) s.storiesUsed = raw.storiesUsed.filter(word).slice(-80);
   // a nagy mese állása (az ismeretlen azonosítót a js/story-week.js kezeli: helyette új nagy mese jön)
   s.week = cleanWeek(raw.week);
+  s.runner = cleanRunner(raw.runner);
   if (Array.isArray(raw.weeksUsed)) s.weeksUsed = raw.weeksUsed.filter(word).slice(-40);
   if (raw.dress && typeof raw.dress === 'object' && !Array.isArray(raw.dress)) {
     s.dress = {};
@@ -243,6 +252,10 @@ export function openProfiles(storage) {
     // a tarisznya: hány meglepetés van egy rekeszben, és egy elhasználása (mentve)
     items: () => ({ ...(state.items || {}) }),
     useItem(k) { const ok = useItem(state, k); if (ok) save(); return ok; },
+    // a Szivárványösvény: rekord és a mozdulatok megtanulása (mentve)
+    runner: () => ({ ...(state.runner || { best: 0, learned: false, runs: 0 }) }),
+    runnerDone(m) { const r = state.runner || (state.runner = { best: 0, learned: false, runs: 0 }), old = r.best, d = Math.max(0, Math.min(1000000, Math.floor(+m) || 0)); r.runs++; if (d > old) r.best = d; save(); return { best: old, record: d > old }; },
+    runnerLearned() { const r = state.runner || (state.runner = { best: 0, learned: false, runs: 0 }); if (!r.learned) { r.learned = true; save(); } },
     takeNewDecor() { const d = state.newDecor.slice(); if (d.length) { state.newDecor = []; save(); } return d; },
     // a Varázsvilág: a gyerek saját világa (első belépéskor kap magot), és amit ott megtalált
     world() { if (!state.world) { state.world = { seed: Math.floor(Math.random() * 2147483647), found: [], adv: cleanAdventure(null), met: [], stk: [] }; save(); } if (!state.world.adv) state.world.adv = cleanAdventure(null); if (!state.world.met) state.world.met = []; if (!Array.isArray(state.world.stk)) state.world.stk = []; return state.world; },

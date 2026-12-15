@@ -19,6 +19,10 @@ const DRIVE = {
     const R = h.__race; R.S.phase = 'run'; R.S.me.z = R.LEN - 0.05; R.S.rv.z = R.LEN - 15;
     for (let i = 0; i < 80; i++) R.step(1 / 20);                // célba ér (most nyer), aztán a célban összebújnak
   },
+  runner: async h => {
+    const R = h.__runner; R.S.best = 40; R.S.s = 120; R.S.phase = 'run'; R.end('out');   // a futás vége: ajándék, az új rekord egy szív
+    for (let i = 0; i < 40; i++) R.step(1 / 30);
+  },
   healthy: async h => {
     const H = h.__hd;
     for (let k = 0; k < 16 && H.stats().fed < 3; k++) { if (!H.current()) H.dispense(); await wait(60); if (H.current()) await H.feed(k % 4); await wait(60); }
@@ -43,7 +47,7 @@ const DRIVE = {
   },
   dressup: async () => {},                                    // az öltöztető nem ad ajándékot: ott várnak a megnyert ruhák
 };
-const OPTS = { sparkhorn: { src: './blank.html', wait: 3000 }, openworld: { manual: true, seed: 101 } };
+const OPTS = { runner: { manual: true }, sparkhorn: { src: './blank.html', wait: 3000 }, openworld: { manual: true, seed: 101 } };
 
 export async function testGifts(ok) {
   // 1) minden jutalomjáték ad (kivéve az öltöztetőt), és a lista egyetlen játékot sem hagy ki

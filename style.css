@@ -257,6 +257,17 @@ button { touch-action: none; }
 .race-center .race-card { pointer-events: auto; text-align: center; background: rgba(255,255,255,.95); border-radius: 36px; padding: 22px 34px; box-shadow: 0 18px 50px rgba(60,20,120,.4); max-width: min(90vw, 420px); }
 .race-count { font-size: min(30vw, 220px); font-weight: 900; color: #fff; text-shadow: 0 6px 0 #8e5be8, 0 0 40px #ff8fc8; }
 .race-count.go { font-size: min(18vw, 130px); }
+/* Szivárványösvény: életek, táv, csillagok; a bevezető mozdulat-jele; felszálló jelek */
+.rn-hud { position: absolute; left: 86px; right: 86px; top: 14px; display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 26px; font-weight: 900; color: #fff; text-shadow: 0 2px 6px rgba(60,20,120,.6); pointer-events: none; }
+.rn-hud > span { background: rgba(255,255,255,.35); border-radius: 99px; padding: 4px 12px; display: inline-flex; align-items: center; gap: 4px; min-height: 40px; }
+.rn-lives .ico { font-size: 32px; } .rn-dist small { font-size: 18px; margin-left: 8px; opacity: .9; } .rn-stars .ico { font-size: 30px; }
+.runner .race-card h2 { font-size: 44px; }
+.rn-hint { position: absolute; left: 50%; bottom: 14vh; transform: translateX(-50%); font-size: min(26vw, 170px); pointer-events: none; filter: drop-shadow(0 6px 10px rgba(60,20,120,.45)); }
+.rn-hint.jump { animation: rn-up .8s ease-in-out infinite; } .rn-hint.lane { animation: rn-side 1s ease-in-out infinite; } .rn-hint.duck { animation: rn-down .8s ease-in-out infinite; }
+@keyframes rn-up { 50% { transform: translate(-50%, -24px); } } @keyframes rn-down { 50% { transform: translate(-50%, 24px); } } @keyframes rn-side { 25% { transform: translate(calc(-50% - 30px), 0); } 75% { transform: translate(calc(-50% + 30px), 0); } }
+.rn-pop { position: absolute; left: 50%; top: 32%; transform: translateX(-50%); font-size: 64px; font-weight: 900; color: #fff; text-shadow: 0 3px 8px rgba(60,20,120,.7); pointer-events: none; animation: rn-pop 1.4s ease-out forwards; }
+@keyframes rn-pop { from { opacity: 1; transform: translate(-50%, 0) scale(.7); } 20% { transform: translate(-50%, -10px) scale(1.15); } to { opacity: 0; transform: translate(-50%, -80px) scale(1); } }
+@media (prefers-reduced-motion: reduce) { .rn-hint, .rn-pop { animation: none !important; } }
 .race-card .big { font-size: 64px; } .race-card h2 { margin: 6px 0; } .race-card .gift { font-size: 80px; } .race-card .sm { font-size: 15px; } .race-card .giant { margin-top: 10px; font-size: 26px; }
 .race-hint { position: absolute; left: 0; right: 0; bottom: 6vh; text-align: center; font-size: 26px; font-weight: 900; color: #fff; text-shadow: 0 3px 8px rgba(60,20,120,.7); transition: opacity .6s; pointer-events: none; }
 
@@ -712,7 +723,7 @@ button { touch-action: none; }
 :is(.giant, .round, .choice, .station, .answer, .who-card, .area-btn, .du-tab, .du-opt, .pet-tool, .pet-friend, #hearts):active { scale: .94; }
 /* „Kevesebb mozgás" (szülői sarok, vagy a rendszer beállítása): a végtelenített díszmozgások egyszer futnak le */
 .calm *, .calm *::before, .calm *::after { animation-iteration-count: 1 !important; }
-.calm .du-hint, .calm #game-soon, .calm .spark-icon, .calm #robot.intro { animation: none !important; }
+.calm .du-hint, .calm .rn-hint, .calm #game-soon, .calm .spark-icon, .calm #robot.intro { animation: none !important; }
 /* ami nem dísz, hanem jelzés, az kevesebb mozgásnál is látszik, csak állóképként: a felragyogó jó válasz (segítség),
    és hogy melyik harang / billentyű szól éppen. Rozi szája beszéd közben tovább mozog (így látszik, hogy ő beszél). */
 .calm .answer.glow { animation: none !important; box-shadow: 0 0 0 10px rgba(255,207,63,.7), 0 8px 0 #cdb8f2; }

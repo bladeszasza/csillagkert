@@ -208,3 +208,21 @@ test('a mese állása profilonként mentődik, és a fájlba mentésen át is me
   assert.ok(p.use(p.importData(odd)));
   assert.deepEqual(p.get().story, { id: 'cica-labda', step: 20, ended: false });
 });
+
+test('Szivárványösvény: a rekord és a megtanult mozdulatok profilonként mentődnek; sérült adat nem jut be', () => {
+  const st = new FakeStorage(), p = openProfiles(st);
+  assert.deepEqual(p.runner(), { best: 0, learned: false, runs: 0 });
+  assert.deepEqual(p.runnerDone(120), { best: 0, record: true });
+  assert.deepEqual(p.runnerDone(80), { best: 120, record: false });
+  p.runnerLearned();
+  assert.deepEqual(openProfiles(st).runner(), { best: 120, learned: true, runs: 2 });
+  const pid = p.importData(p.exportData());
+  assert.ok(p.use(pid));
+  assert.deepEqual(p.runner(), { best: 120, learned: true, runs: 2 });
+  const bad = p.exportData(); bad.profile.runner = { best: -5, learned: 'igen', runs: 1e12 };
+  assert.ok(p.use(p.importData(bad)));
+  assert.deepEqual(p.runner(), { best: 0, learned: false, runs: 1000000 });
+  const junk = p.exportData(); junk.profile.runner = ['<b>'];
+  assert.ok(p.use(p.importData(junk)));
+  assert.deepEqual(p.runner(), { best: 0, learned: false, runs: 0 });
+});

@@ -80,6 +80,7 @@ Okosítás · Erények · Tisztelet · Kedvesség · Törődés · Tudás
 | Kert és barátok | törődés, kedvesség | a barátok etetéssel költöznek be; szívek a Barátság fáján |
 | Ajándékok, szívek | kedvesség | csillag a tudásért, szív a jó tettért (külön számolva) |
 | Felhővár-verseny | tisztelet, kedvesség | az ellenfél is barát, a végén együtt ugrálnak; a második is dicséretet kap |
+| Szivárványösvény | kitartás, öröm | nincs „vége a játéknak”: a végén a megtett út számít, a rekordot csak önmagához méri; a bevezető megvárja a mozdulatot |
 | Varázsvilág | tisztelet, türelem, tudás | a lényt nem kergetjük, megvárjuk; nevezetességek, tájak |
 | Barátom, Hami-adagoló, Csillagfogó cica | törődés | simogatás, etetés, egészséges étel |
 | Buborékok, Unikornis-futás, Öltöztető | önkifejezés, öröm | jutalom alkotás és játék, nem nyerőgép |

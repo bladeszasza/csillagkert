@@ -30,7 +30,7 @@ Feladatok → csillagok → jutalomjáték. Hibázásért nincs büntetés: szel
   robotprogramozás (építés, ismétlés, hibakeresés, „Hová ér?", ha–akkor), rajzasztal (rácsos másolás, tükör, sorminta,
   szabály szerinti színezés, térbeli szavak matricával, színező, szabad rajz).
   Nyolc állomás feladatai sablonokból készülnek, állomásonként több száz (lásd lent).
-- **Jutalomjátékok:** Unikornis-futás, Felhővár-verseny, szabad futás procedurális világban, hami-adagoló (3D cica),
+- **Jutalomjátékok:** Unikornis-futás, Felhővár-verseny, Szivárványösvény (végtelen futás a kert tájain), szabad futás procedurális világban, hami-adagoló (3D cica),
   cica-etetés, Barátom (fésülés, simogatás, labdázás), 3D unikornis-öltöztető (a megnyert ruhákkal), buborékpukkasztás.
   Minden játék ajándékot ad, a jó tettek szívet (lásd „Ajándékok és szívek"). A gyerek felöltöztetett unikornisa
   mindenhol ő maga (lásd „Az én unikornisom").
@@ -185,6 +185,21 @@ Az M4 mérföldkő kész: **mind a 8 generálható állomás** sablonokból kés
   unikornis egymás felé fordul és együtt ugrál, akárki nyert; aki másodiknak ér be, az is dicséretet kap.
 - **A jutalomidő vége szelíd:** egy perccel előtte 🌅 jelzés és egy mondat („Még egy kicsit játszunk…"). Ha épp fut egy
   verseny vagy egy unikornis-futás kör, megvárja a végét (legfeljebb 45 mp-ig), aztán egy búcsúkártya jön, és a kert magától visszatér.
+- **Szivárványösvény** (`js/rewards/runner.js`): a gyerek saját, felöltöztetett unikornisa egyedül fut egy végtelen,
+  kanyargó, hullámzó ösvényen, a kamera mögüle követi (mint a versenyen). Minden futás új pályát kap.
+  - **A táj a kert részei:** kert, tópart, tanya, és ha már lakik ott valaki, Ausztrália és Afrika, 260 méterenként
+    váltva, a kert saját fáival és virágaival. Az út szélén a gyerek kertjének lakói állnak, és szurkolnak, amikor elfut mellettük.
+  - **Három mozdulat:** koppintás vagy húzás felfelé = ugrás (farönk, szénabála), húzás oldalra = kitérés a másik sávba
+    (bokor, kő, termeszvár), húzás lefelé = lebukás (szivárványív a pálya fölött). Billentyűzeten: nyilak és szóköz.
+  - **Bevezető (első alkalommal):** egyszerre egy mozdulatot tanít, kétszer-kétszer. Rozi elmondja, egy nagy jel mutatja,
+    és az akadály előtt lelassul az idő, amíg a mozdulat meg nem történik. Itt nem fogy élet. Ha egyszer végigment,
+    a profil megjegyzi, és utána rögtön indul a futás.
+  - **Nehézség:** az első 120 m könnyű (7 m/s), 1000 méterig nehezedik (sűrűbb akadályok, két sáv zárva, párosok),
+    utána nem nő tovább (11 m/s). Az ugrás lebegős, így bő az időzítés.
+  - **Életek:** 3 életről indul, ütközéskor az unikornis megbotlik, villog, és fogy egy. 100 csillag és a ritka aranyalma
+    egy-egy életet ad (legfeljebb 5). Ha elfogyott, nincs „vége a játéknak”: Rozi elmondja, hány métert futott és hány
+    csillagot gyűjtött; ha megdöntötte a rekordját, azt is. A rekordot a profil őrzi.
+  - **Játékidő vége:** a jelzéskor egy célkapu jön (kb. 10 mp futásra), és ott ünnepléssel ér véget a futás.
 - **Unikornis-futás (Sparkhorn):** amíg tölt, „Töltődik…" kártya látszik; ha nincs internet, Rozi szól, és van „Újra" gomb.
   A játék a saját repójában él (`sparkhorn-sprint`): a three.js helyben van, a kezdőképernyőn és a kör végén magyarul
   beszél, a hangjai a Csillagkert hangjaihoz mérve szólnak, és követik a szülői hangerőt.
@@ -338,6 +353,7 @@ nem a belépéskor:
 | Játék | Mikor jön az ajándék | Mikor jár szív |
 |---|---|---|
 | Felhővár-verseny | a célba éréskor, akár nyert, akár nem | amikor a végén összebújnak |
+| Szivárványösvény | a futás végén (elfogyott az élet, vagy célkapu) | új rekordnál, és a célkapunál |
 | hami-adagoló | a harmadik etetésnél, vagy az első becsomagolt ajándékdoboznál | minden etetésnél és ajándékdoboznál |
 | Barátom | amikor a barát örül (a gondozás végén) | ugyanekkor |
 | csillagfogó cica | amikor jóllakott | ugyanekkor |

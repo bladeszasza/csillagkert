@@ -414,6 +414,9 @@ document.querySelectorAll('.choice').forEach(btn => btn.addEventListener('click'
       owned: progress.get().owned.slice(),                   // a megnyert díszek a játékokban (lufik, lámpás, játékok)
       items: progress.items(),                               // a tarisznya meglepetései; useItem: egy elhasználása (mentve)
       useItem: k => progress.useItem(k),
+      // a Szivárványösvény: a kert lakói az út szélén, a rekord és a megtanult mozdulatok (mentve)
+      friends: friendsFor(progress.get().total, progress.get().friends),
+      runner: progress.runner(), runnerDone: m => progress.runnerDone(m), runnerLearned: () => progress.runnerLearned(),
       gift() { if (sess !== rewardSess) return null; const g = progress.rewardGift(sess, src); if (g) { renderTreasure(); showGift(g, { name: name() }); } return g; },
       heart(at) { if (sess !== rewardSess) return false; const ok = progress.rewardHeart(sess, src); if (ok) { renderTreasure(); floatHeart(at); } return ok; },
     };
@@ -422,7 +425,7 @@ document.querySelectorAll('.choice').forEach(btn => btn.addEventListener('click'
     rewardTimer = createRewardTimer({
       minutes: progress.get().rewardMinutes,
       isBusy: () => !!$('game-body').__busy?.() || giftBusy(),   // az ajándék-pillanat alatt sem ér véget
-      onWarn: () => { $('game-soon').hidden = false; say('Még egy kicsit játszunk, aztán hazamegyünk!', { remember: false }); },
+      onWarn: () => { $('game-soon').hidden = false; $('game-body').__soon?.(); say('Még egy kicsit játszunk, aztán hazamegyünk!', { remember: false }); },
       onEnd: goodbye,
     });
   } catch (e) {
